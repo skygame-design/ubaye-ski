@@ -146,7 +146,7 @@ Après chaque phase : tests, commit, push, résumé.
 
 ## Journal d'avancement
 
-- [ ] Phase 0 — Dépôt et projet de base
+- [x] Phase 0 — Dépôt et projet de base (dépôt privé `skygame-design/ubaye-ski`, Vite + TS 6, ESLint/Prettier, premier appel Open-Meteo)
 - [ ] Phase 1 — Données
 - [ ] Phase 2 — Score
 - [ ] Phase 3 — Interface
