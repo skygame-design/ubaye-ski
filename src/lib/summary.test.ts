@@ -36,6 +36,7 @@ function day(date: string, snowDepth: number): DayForecast {
     tempMax: -2,
     windMax: 10,
     gustMax: 20,
+    windDirection: 270,
     sunshineHours: 8,
     snowDepth,
     cloudCover: 0,

@@ -27,8 +27,14 @@ export interface PlannedNotification {
 /** Date (AAAA-MM-JJ) → heure de notification déjà programmée (ISO 8601). */
 export type PlannedMap = Record<string, string>;
 
-/** Heure de la notification : la veille du jour de poudreuse. */
-export const NOTIFY_HOUR = 18;
+/** Moment de la notification : `daysBefore` jours avant le jour de poudreuse, à `hour` heures. */
+export interface NotifyTiming {
+  daysBefore: number;
+  hour: number;
+}
+
+/** Par défaut : la veille à 18 h. */
+export const DEFAULT_TIMING: NotifyTiming = { daysBefore: 1, hour: 18 };
 
 /** Journées (à venir) où au moins un endroit reçoit `thresholdCm` de neige fraîche ou plus. */
 export function findPowderAlerts(summaries: StationSummary[], thresholdCm: number): PowderAlert[] {
@@ -78,17 +84,28 @@ export function notificationText(alert: PowderAlert): { title: string; body: str
   };
 }
 
-/** Heure prévue : la veille à 18 h (heure de l'appareil). */
-function targetTime(date: string): Date {
-  const eve = new Date(`${date}T${String(NOTIFY_HOUR).padStart(2, '0')}:00:00`);
-  eve.setDate(eve.getDate() - 1);
-  return eve;
+/** Heure prévue (heure de l'appareil) : `daysBefore` jours avant, à `hour` heures. */
+export function targetTime(date: string, timing: NotifyTiming): Date {
+  const at = new Date(`${date}T${String(timing.hour).padStart(2, '0')}:00:00`);
+  at.setDate(at.getDate() - timing.daysBefore);
+  return at;
+}
+
+/** Texte du moment choisi : « la veille à 18 h », « 2 jours avant à 7 h »… */
+export function timingText(timing: NotifyTiming): string {
+  const when =
+    timing.daysBefore === 0
+      ? 'le jour même'
+      : timing.daysBefore === 1
+        ? 'la veille'
+        : `${timing.daysBefore} jours avant`;
+  return `${when} à ${timing.hour} h`;
 }
 
 /**
  * Calcule les notifications à (re)programmer et à annuler.
- * - Une notification par jour de poudreuse, la veille à 18 h (ou dans quelques secondes si
- *   cette heure est déjà passée).
+ * - Une notification par jour de poudreuse, au moment choisi (par défaut la veille à 18 h),
+ *   ou dans quelques secondes si ce moment est déjà passé.
  * - Une notification déjà partie (heure passée) n'est jamais renvoyée.
  * - Une notification encore à venir dont l'alerte a disparu (prévision changée) est annulée.
  */
@@ -96,6 +113,7 @@ export function planNotifications(
   alerts: PowderAlert[],
   planned: PlannedMap,
   now: Date,
+  timing: NotifyTiming = DEFAULT_TIMING,
 ): { toSchedule: PlannedNotification[]; toCancel: number[]; planned: PlannedMap } {
   const next: PlannedMap = {};
   const toSchedule: PlannedNotification[] = [];
@@ -117,7 +135,7 @@ export function planNotifications(
   for (const alert of alerts) {
     const previous = planned[alert.date];
     if (previous && new Date(previous) <= now) continue; // déjà envoyée
-    const target = targetTime(alert.date);
+    const target = targetTime(alert.date, timing);
     const at = target > soon ? target : soon;
     toSchedule.push({
       id: notificationId(alert.date),

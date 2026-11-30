@@ -8,6 +8,15 @@ export interface Level {
   elevation: number;
 }
 
+/**
+ * Un secteur du domaine skiable et l'orientation de ses pentes, c'est-à-dire la direction vers
+ * laquelle elles descendent, en degrés (0 = pentes face au nord, 90 = face à l'est…).
+ */
+export interface Sector {
+  name: string;
+  aspect: number;
+}
+
 /** Une station, telle que décrite dans src/data/stations.json. */
 export interface Station {
   id: string;
@@ -15,6 +24,8 @@ export interface Station {
   latitude: number;
   longitude: number;
   levels: Level[];
+  /** Secteurs et orientations (facultatif) : permet de nommer les secteurs abrités du vent. */
+  sectors?: Sector[];
 }
 
 /**
@@ -38,6 +49,8 @@ export interface DayForecast {
   windMax: number | null;
   /** Rafales maximales (km/h). */
   gustMax: number | null;
+  /** Direction dominante du vent : d'où il vient, en degrés (0 = nord, 90 = est…). */
+  windDirection: number | null;
   /** Durée d'ensoleillement (heures). */
   sunshineHours: number | null;
   // Valeurs suivantes calculées à partir des données horaires, sur les heures de ski (9 h-17 h).

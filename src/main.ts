@@ -22,7 +22,7 @@ import { buildSummaries, type StationSummary } from './lib/summary';
 import type { Station } from './lib/types';
 import { mountCompareCharts, renderCompare, type AltitudeChoice } from './ui/compareView';
 import { todayInParis } from './ui/format';
-import { renderSettings, sliderText, totalText } from './ui/settingsView';
+import { alertsHowText, renderSettings, sliderText, totalText } from './ui/settingsView';
 import { renderToday } from './ui/todayView';
 import { renderWeek } from './ui/weekView';
 
@@ -90,7 +90,8 @@ function currentAlerts(summaries: StationSummary[]): PowderAlert[] {
 function syncNotifications(): void {
   const summaries = visibleSummaries();
   if (!summaries) return;
-  syncPowderNotifications(currentAlerts(summaries), state.settings.alerts.enabled);
+  const { enabled, daysBefore, hour } = state.settings.alerts;
+  syncPowderNotifications(currentAlerts(summaries), enabled, { daysBefore, hour });
 }
 
 /** Affiche l'écran courant à partir des données déjà chargées (sans rappeler l'API). */
@@ -190,10 +191,13 @@ function onSettingsInput(input: HTMLInputElement): void {
     form.querySelector('#weights-total')!.textContent = totalText(state.settings);
   } else if (group === 'units') {
     updateSettings({ ...current, units: { ...current.units, [key]: input.value } });
-  } else if (input.name === 'alerts.thresholdCm') {
+  } else if (group === 'alerts') {
+    // Seuil (cm), jours avant ou heure de la notification.
     const value = Number(input.value);
-    updateSettings({ ...current, alerts: { ...current.alerts, thresholdCm: value } });
-    input.parentElement!.querySelector('output')!.textContent = sliderText(input.name, value);
+    updateSettings({ ...current, alerts: { ...current.alerts, [key]: value } });
+    const output = input.parentElement!.querySelector('output');
+    if (output) output.textContent = sliderText(input.name, value);
+    form.querySelector('#alerts-how')!.textContent = alertsHowText(state.settings);
     syncNotifications();
   }
 }

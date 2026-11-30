@@ -625,3 +625,28 @@ details summary {
   margin: 0;
   padding-left: 20px;
 }
+
+/* Encadré « Vent » d'une station (écran Aujourd'hui). */
+.wind-advice {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+
+.wind-advice p {
+  margin: 4px 0;
+}
+
+/* Liste déroulante des réglages (moment de la notification). */
+.slider select {
+  grid-area: range;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}

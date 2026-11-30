@@ -13,6 +13,7 @@ const DAILY_VARIABLES = [
   'temperature_2m_max',
   'wind_speed_10m_max',
   'wind_gusts_10m_max',
+  'wind_direction_10m_dominant',
   'sunshine_duration',
 ];
 
@@ -144,6 +145,7 @@ function parseDays(location: RawLocation): DayForecast[] {
       tempMax: valueAt(daily, 'temperature_2m_max', i),
       windMax: valueAt(daily, 'wind_speed_10m_max', i),
       gustMax: valueAt(daily, 'wind_gusts_10m_max', i),
+      windDirection: valueAt(daily, 'wind_direction_10m_dominant', i),
       sunshineHours: round(sunshineSeconds === null ? null : sunshineSeconds / 3600),
       snowDepth: round(snowDepthMeters === null ? null : snowDepthMeters * 100),
       cloudCover: round(average(skiHourValues(hourly, 'cloud_cover', date)), 0),

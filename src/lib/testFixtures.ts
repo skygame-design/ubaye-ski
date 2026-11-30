@@ -48,6 +48,7 @@ export function makeLocation() {
       temperature_2m_max: [-2.1, -1],
       wind_speed_10m_max: [25, 10],
       wind_gusts_10m_max: [48, 20],
+      wind_direction_10m_dominant: [315, 180],
       sunshine_duration: [18000, 30000],
     },
     hourly: {

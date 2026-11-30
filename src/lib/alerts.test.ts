@@ -4,6 +4,7 @@ import {
   notificationId,
   notificationText,
   planNotifications,
+  timingText,
   type PowderAlert,
 } from './alerts';
 import type { StationSummary } from './summary';
@@ -20,6 +21,7 @@ function forecast(date: string, snowfall: number | null): DayForecast {
     tempMax: -3,
     windMax: 10,
     gustMax: 20,
+    windDirection: 270,
     sunshineHours: 2,
     snowDepth: 100,
     cloudCover: 80,
@@ -96,6 +98,20 @@ describe('planNotifications', () => {
     expect(toSchedule).toHaveLength(1);
     expect(toSchedule[0].at.getTime()).toBe(new Date('2027-03-01T18:00:00').getTime());
     expect(planned['2027-03-02']).toBe(toSchedule[0].at.toISOString());
+  });
+
+  it('respecte le moment choisi (jours avant, heure)', () => {
+    const at = (daysBefore: number, hour: number) =>
+      planNotifications([alert('2027-03-04')], {}, now, { daysBefore, hour }).toSchedule[0].at;
+    expect(at(2, 7).getTime()).toBe(new Date('2027-03-02T07:00:00').getTime());
+    expect(at(0, 7).getTime()).toBe(new Date('2027-03-04T07:00:00').getTime());
+    expect(at(3, 20).getTime()).toBe(new Date('2027-03-01T20:00:00').getTime());
+  });
+
+  it('décrit le moment choisi', () => {
+    expect(timingText({ daysBefore: 0, hour: 7 })).toBe('le jour même à 7 h');
+    expect(timingText({ daysBefore: 1, hour: 18 })).toBe('la veille à 18 h');
+    expect(timingText({ daysBefore: 3, hour: 20 })).toBe('3 jours avant à 20 h');
   });
 
   it('prévient tout de suite si 18 h la veille est déjà passé', () => {

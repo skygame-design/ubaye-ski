@@ -40,6 +40,7 @@ describe('parseForecastResponse', () => {
     expect(day.cloudCover).toBe(40);
     expect(day.visibilityMin).toBe(2000);
     expect(day.freezingLevelMax).toBe(1800);
+    expect(day.windDirection).toBe(315);
   });
 
   it('accepte un objet seul (cas d’une unique altitude)', () => {

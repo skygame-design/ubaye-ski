@@ -1,7 +1,14 @@
 // Écran « Réglages » : stations affichées, alertes poudreuse, poids du score, unités.
 // Chaque modification est enregistrée immédiatement (voir main.ts).
 import { notificationsSupported } from '../lib/notifications';
-import { ALERT_THRESHOLD_RANGE, maxScore, POINTS_RANGE, type Settings } from '../lib/settings';
+import { timingText } from '../lib/alerts';
+import {
+  ALERT_HOUR_RANGE,
+  ALERT_THRESHOLD_RANGE,
+  maxScore,
+  POINTS_RANGE,
+  type Settings,
+} from '../lib/settings';
 import type { Station } from '../lib/types';
 
 /** Libellés des critères, dans l'ordre d'affichage. */
@@ -23,6 +30,7 @@ const PENALTY_LABELS: [keyof Settings['penalties'], string][] = [
 export function sliderText(name: string, value: number): string {
   if (name.startsWith('penalties.')) return `−${value}`;
   if (name === 'alerts.thresholdCm') return `${value} cm`;
+  if (name === 'alerts.hour') return `${value} h`;
   return `${value}`;
 }
 
@@ -45,12 +53,27 @@ function slider(
     </label>`;
 }
 
-/** Section « Alertes poudreuse » : interrupteur et seuil. */
-function renderAlerts(settings: Settings): string {
-  const { enabled, thresholdCm } = settings.alerts;
-  const how = notificationsSupported()
-    ? 'Une notification est envoyée la veille à 18 h. Les prévisions sont mises à jour à chaque ouverture de l’appli : ouvrez-la de temps en temps pour que les alertes restent à jour.'
+/** Explication sous les réglages d'alerte (dépend de l'APK et du moment choisi). */
+export function alertsHowText(settings: Settings): string {
+  return notificationsSupported()
+    ? `Une notification est envoyée ${timingText(settings.alerts)}. Les prévisions sont mises à jour à chaque ouverture de l’appli : ouvrez-la de temps en temps pour que les alertes restent à jour.`
     : 'Sur le site web, l’alerte s’affiche dans l’écran Aujourd’hui. Les notifications sont disponibles dans l’appli Android (APK).';
+}
+
+/** Section « Alertes poudreuse » : interrupteur, seuil, moment de la notification. */
+function renderAlerts(settings: Settings): string {
+  const { enabled, thresholdCm, daysBefore, hour } = settings.alerts;
+  const whenOptions = [
+    [0, 'Le jour même'],
+    [1, 'La veille'],
+    [2, '2 jours avant'],
+    [3, '3 jours avant'],
+  ]
+    .map(
+      ([value, label]) =>
+        `<option value="${value}" ${value === daysBefore ? 'selected' : ''}>${label}</option>`,
+    )
+    .join('');
   return `
       <fieldset>
         <legend>Alertes poudreuse</legend>
@@ -59,8 +82,13 @@ function renderAlerts(settings: Settings): string {
           Me prévenir quand une chute de neige est annoncée
         </label>
         ${slider('alerts.thresholdCm', 'À partir de (neige fraîche sur la journée)', thresholdCm, ALERT_THRESHOLD_RANGE)}
+        <label class="slider">
+          <span class="slider-label">Notification</span>
+          <select name="alerts.daysBefore">${whenOptions}</select>
+        </label>
+        ${slider('alerts.hour', 'Heure de la notification', hour, ALERT_HOUR_RANGE)}
         <p class="meta" id="alerts-hint" role="status"></p>
-        <p class="meta">${how}</p>
+        <p class="meta" id="alerts-how">${alertsHowText(settings)}</p>
       </fieldset>`;
 }
 

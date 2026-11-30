@@ -3,7 +3,13 @@
 // ce module se contente de le transmettre au système.
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { planNotifications, type PlannedMap, type PowderAlert } from './alerts';
+import {
+  DEFAULT_TIMING,
+  planNotifications,
+  type NotifyTiming,
+  type PlannedMap,
+  type PowderAlert,
+} from './alerts';
 import type { KeyValueStorage } from './cache';
 
 const PLANNED_KEY = 'ubaye-ski:alerts:planned';
@@ -42,11 +48,12 @@ function readPlanned(storage: KeyValueStorage): PlannedMap {
 export async function syncPowderNotifications(
   alerts: PowderAlert[],
   enabled: boolean,
+  timing: NotifyTiming = DEFAULT_TIMING,
   storage: KeyValueStorage = localStorage,
 ): Promise<void> {
   if (!notificationsSupported()) return;
   try {
-    const plan = planNotifications(enabled ? alerts : [], readPlanned(storage), new Date());
+    const plan = planNotifications(enabled ? alerts : [], readPlanned(storage), new Date(), timing);
     if (plan.toCancel.length > 0) {
       await LocalNotifications.cancel({ notifications: plan.toCancel.map((id) => ({ id })) });
     }

@@ -14,8 +14,11 @@ export interface Settings {
   /** Identifiants des stations masquées (une station ajoutée plus tard est donc visible). */
   hiddenStations: string[];
   units: { temperature: TemperatureUnit; wind: WindUnit };
-  /** Alertes poudreuse : activées ou non, et chute de neige minimale (cm) qui les déclenche. */
-  alerts: { enabled: boolean; thresholdCm: number };
+  /**
+   * Alertes poudreuse : activées ou non, chute de neige minimale (cm) qui les déclenche,
+   * et moment de la notification (nombre de jours avant le jour de poudreuse, heure).
+   */
+  alerts: { enabled: boolean; thresholdCm: number; daysBefore: number; hour: number };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -26,7 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   hiddenStations: [],
   units: { temperature: 'celsius', wind: 'kmh' },
-  alerts: { enabled: false, thresholdCm: 20 },
+  alerts: { enabled: false, thresholdCm: 20, daysBefore: 1, hour: 18 },
 };
 
 /** Bornes des curseurs de réglage (en points). */
@@ -34,6 +37,16 @@ export const POINTS_RANGE = { min: 0, max: 50 };
 
 /** Bornes du seuil d'alerte poudreuse (cm de neige fraîche annoncée). */
 export const ALERT_THRESHOLD_RANGE = { min: 5, max: 60, step: 5 };
+
+/** Moment de la notification : de 0 (le jour même) à 3 jours avant, entre 6 h et 22 h. */
+export const ALERT_DAYS_BEFORE_RANGE = { min: 0, max: 3 };
+export const ALERT_HOUR_RANGE = { min: 6, max: 22, step: 1 };
+
+/** Nombre entier entre deux bornes, ou la valeur par défaut si ce n'est pas un nombre. */
+function clampInt(value: unknown, range: { min: number; max: number }, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.round(Math.min(range.max, Math.max(range.min, value)));
+}
 
 const SETTINGS_KEY = 'ubaye-ski:settings:v1';
 
@@ -59,7 +72,7 @@ export function parseSettings(raw: unknown): Settings {
   const penaltiesIn = (input.penalties ?? {}) as Record<string, unknown>;
   const unitsIn = (input.units ?? {}) as Record<string, unknown>;
   const alertsIn = (input.alerts ?? {}) as Record<string, unknown>;
-  const threshold = alertsIn.thresholdCm;
+  const alertDefaults = DEFAULT_SETTINGS.alerts;
 
   const weights = { ...DEFAULT_SETTINGS.weights };
   for (const key of Object.keys(weights) as (keyof Settings['weights'])[]) {
@@ -81,12 +94,9 @@ export function parseSettings(raw: unknown): Settings {
     },
     alerts: {
       enabled: alertsIn.enabled === true,
-      thresholdCm:
-        typeof threshold === 'number' && Number.isFinite(threshold)
-          ? Math.round(
-              Math.min(ALERT_THRESHOLD_RANGE.max, Math.max(ALERT_THRESHOLD_RANGE.min, threshold)),
-            )
-          : DEFAULT_SETTINGS.alerts.thresholdCm,
+      thresholdCm: clampInt(alertsIn.thresholdCm, ALERT_THRESHOLD_RANGE, alertDefaults.thresholdCm),
+      daysBefore: clampInt(alertsIn.daysBefore, ALERT_DAYS_BEFORE_RANGE, alertDefaults.daysBefore),
+      hour: clampInt(alertsIn.hour, ALERT_HOUR_RANGE, alertDefaults.hour),
     },
   };
 }

@@ -17,6 +17,7 @@ function makeDay(overrides: Partial<DayForecast> = {}): DayForecast {
     tempMax: -2,
     windMax: 15,
     gustMax: 25,
+    windDirection: 270,
     sunshineHours: 6,
     snowDepth: 100,
     cloudCover: 30,

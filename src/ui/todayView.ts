@@ -2,6 +2,8 @@
 import { spotText, type PowderAlert } from '../lib/alerts';
 import type { ScoreDetail } from '../lib/score';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
+import type { Sector } from '../lib/types';
+import { windAdvice } from '../lib/wind';
 import {
   formatLongDay,
   scoreClass,
@@ -73,6 +75,27 @@ function renderPowderBanner(alerts: PowderAlert[], thresholdCm: number): string 
     </section>`;
 }
 
+/** Encadré « Vent » : d'où il vient, versant abrité, altitude et secteurs à privilégier. */
+function renderWind(levels: LevelDay[], sectors: Sector[] | undefined, units: Units): string {
+  const advice = windAdvice(levels, sectors);
+  if (advice.gustMax === null && advice.windFrom === null) return '';
+  const lines: string[] = [];
+  const from = advice.windFrom ? `Vent de ${advice.windFrom}` : 'Vent';
+  lines.push(`<strong>🧭 ${from}</strong>, rafales jusqu’à ${showWind(advice.gustMax, units)}`);
+  if (advice.light) {
+    lines.push('Vent faible : tous les versants conviennent.');
+  } else if (advice.shelteredSide) {
+    lines.push(`Versants abrités : exposition <strong>${advice.shelteredSide}</strong>.`);
+    if (advice.shelteredSectors.length > 0) {
+      lines.push(`Secteurs conseillés : <strong>${advice.shelteredSectors.join(', ')}</strong>.`);
+    }
+  }
+  if (advice.preferLowLevel) {
+    lines.push('Vent bien plus fort en altitude : préférez le <strong>bas du domaine</strong>.');
+  }
+  return `<div class="wind-advice">${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
+}
+
 export function renderToday(
   summaries: StationSummary[],
   today: string,
@@ -104,6 +127,7 @@ export function renderToday(
             <h2><span class="swatch" aria-hidden="true"></span>${station.name}</h2>
             ${scoreBadge(stationDay.score, 'large')}
           </header>
+          ${renderWind(stationDay.levels, station.sectors, units)}
           ${stationDay.levels.map((l) => renderLevel(l, units)).join('')}
         </article>`;
     })

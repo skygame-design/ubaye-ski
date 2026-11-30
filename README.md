@@ -37,15 +37,41 @@ station et par altitude, expliqué critère par critère.
 - **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
   site), date de compilation, commit et © 2026 Skygame.
 
+### Vent : quel versant, quel secteur
+
+Chaque station de l'écran Aujourd'hui indique la **direction du vent** (dominante du jour,
+Open-Meteo) et les rafales, puis :
+
+- les **versants abrités** : exposition opposée à la direction d'où vient le vent (vent de
+  nord-ouest → exposition sud-est). C'est aussi souvent là que le vent dépose la neige ;
+- « **préférez le bas du domaine** » quand les rafales en haut dépassent 40 km/h et celles du
+  bas d'au moins 15 km/h ;
+- « vent faible » (rafales < 25 km/h) : tous les versants conviennent ;
+- les **secteurs conseillés**, si l'orientation des secteurs est renseignée dans
+  `src/data/stations.json` (champ facultatif `sectors`). Exemple :
+
+  ```json
+  "sectors": [
+    { "name": "Nom du secteur", "aspect": 0 }
+  ]
+  ```
+
+  `aspect` = direction vers laquelle les pentes descendent, en degrés : 0 = face au nord,
+  90 = est, 180 = sud, 270 = ouest. Un secteur est conseillé si son orientation est à moins de
+  67,5° de l'exposition abritée.
+
+Code : `src/lib/wind.ts` (testé).
+
 ### Alertes poudreuse
 
 - À activer dans **Réglages** → **Alertes poudreuse**, avec le **seuil** (5 à 60 cm de neige
   fraîche sur la journée, 20 cm par défaut).
 - Quand une chute au moins égale au seuil est annoncée dans les 7 jours (stations affichées, bas
   ou haut du domaine), un **bandeau** apparaît dans l'écran Aujourd'hui.
-- Dans l'**APK**, une **notification** est programmée la veille à 18 h (ou tout de suite si
-  c'est déjà passé), une seule par jour de poudreuse. Android demande l'autorisation à
-  l'activation.
+- Dans l'**APK**, une **notification** est programmée au moment choisi : **le jour même, la
+  veille, 2 ou 3 jours avant**, à l'**heure** choisie (6 h à 22 h ; par défaut la veille à 18 h),
+  ou tout de suite si ce moment est déjà passé. Une seule par jour de poudreuse. Android demande
+  l'autorisation à l'activation.
 - Les prévisions ne sont mises à jour qu'à l'ouverture de l'appli : l'ouvrir de temps en temps
   garde les alertes à jour (une notification devenue fausse est annulée).
 - Code : `src/lib/alerts.ts` (repérage et planification, testés), `src/lib/notifications.ts`
