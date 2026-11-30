@@ -1,0 +1,221 @@
+// Module d'accès à l'API Open-Meteo : construction de l'URL, appel réseau, décodage.
+// Documentation : https://open-meteo.com/en/docs
+import type { DayForecast, ForecastBundle, LevelForecast, Station } from './types';
+
+export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+
+const DAILY_VARIABLES = [
+  'weather_code',
+  'snowfall_sum',
+  'precipitation_sum',
+  'rain_sum',
+  'temperature_2m_min',
+  'temperature_2m_max',
+  'wind_speed_10m_max',
+  'wind_gusts_10m_max',
+  'sunshine_duration',
+];
+
+const HOURLY_VARIABLES = ['snow_depth', 'cloud_cover', 'visibility', 'freezing_level_height'];
+
+/** Heures de ski utilisées pour résumer les données horaires (9 h à 17 h inclus). */
+const SKI_HOURS = { first: 9, last: 17 };
+
+/** Délai maximal d'attente d'une réponse (ms). */
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/** Les différentes causes d'échec, pour afficher un message adapté. */
+export type ApiErrorKind = 'network' | 'rate-limit' | 'http' | 'invalid';
+
+export class ApiError extends Error {
+  readonly kind: ApiErrorKind;
+
+  constructor(kind: ApiErrorKind, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.kind = kind;
+  }
+}
+
+/** Un point interrogé : une altitude d'une station. */
+interface Point {
+  station: Station;
+  levelId: string;
+  elevation: number;
+}
+
+function listPoints(stations: Station[]): Point[] {
+  return stations.flatMap((station) =>
+    station.levels.map((level) => ({ station, levelId: level.id, elevation: level.elevation })),
+  );
+}
+
+/**
+ * Construit l'URL d'un appel unique pour tous les points.
+ * Open-Meteo accepte des listes de coordonnées séparées par des virgules.
+ */
+export function buildForecastUrl(stations: Station[]): string {
+  const points = listPoints(stations);
+  const params = new URLSearchParams({
+    latitude: points.map((p) => p.station.latitude).join(','),
+    longitude: points.map((p) => p.station.longitude).join(','),
+    elevation: points.map((p) => p.elevation).join(','),
+    daily: DAILY_VARIABLES.join(','),
+    hourly: HOURLY_VARIABLES.join(','),
+    timezone: 'Europe/Paris',
+    // La veille sert au calcul « neige tombée hier » du score.
+    past_days: '1',
+    forecast_days: '7',
+  });
+  return `${FORECAST_URL}?${params}`;
+}
+
+// ---------- Décodage de la réponse ----------
+
+type Series = (number | null)[];
+
+/** Bloc de données d'Open-Meteo : une liste de dates + une série par variable. */
+interface RawBlock {
+  time: string[];
+  [variable: string]: Series | string[];
+}
+
+interface RawLocation {
+  daily?: RawBlock;
+  hourly?: RawBlock;
+}
+
+/** Lit la valeur n° `index` d'une variable, ou `null` si elle est absente. */
+function valueAt(block: RawBlock, variable: string, index: number): number | null {
+  const series = block[variable];
+  if (!Array.isArray(series)) return null;
+  const value = series[index];
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+/** Valeurs horaires d'une variable pour une date, limitées aux heures de ski. */
+function skiHourValues(hourly: RawBlock | undefined, variable: string, date: string): number[] {
+  if (!hourly) return [];
+  const values: number[] = [];
+  hourly.time.forEach((time, index) => {
+    if (!time.startsWith(date)) return;
+    const hour = Number(time.slice(11, 13));
+    if (hour < SKI_HOURS.first || hour > SKI_HOURS.last) return;
+    const value = valueAt(hourly, variable, index);
+    if (value !== null) values.push(value);
+  });
+  return values;
+}
+
+function average(values: number[]): number | null {
+  return values.length === 0 ? null : values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+function minimum(values: number[]): number | null {
+  return values.length === 0 ? null : Math.min(...values);
+}
+
+function maximum(values: number[]): number | null {
+  return values.length === 0 ? null : Math.max(...values);
+}
+
+function round(value: number | null, decimals = 1): number | null {
+  if (value === null) return null;
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
+function parseDays(location: RawLocation): DayForecast[] {
+  const { daily, hourly } = location;
+  if (!daily || !Array.isArray(daily.time)) {
+    throw new ApiError('invalid', 'Réponse incomplète : données journalières absentes');
+  }
+  return daily.time.map((date, i) => {
+    const sunshineSeconds = valueAt(daily, 'sunshine_duration', i);
+    // snow_depth est donné en mètres : conversion en centimètres.
+    const snowDepthMeters = average(skiHourValues(hourly, 'snow_depth', date));
+    return {
+      date,
+      weatherCode: valueAt(daily, 'weather_code', i),
+      snowfall: valueAt(daily, 'snowfall_sum', i),
+      precipitation: valueAt(daily, 'precipitation_sum', i),
+      rain: valueAt(daily, 'rain_sum', i),
+      tempMin: valueAt(daily, 'temperature_2m_min', i),
+      tempMax: valueAt(daily, 'temperature_2m_max', i),
+      windMax: valueAt(daily, 'wind_speed_10m_max', i),
+      gustMax: valueAt(daily, 'wind_gusts_10m_max', i),
+      sunshineHours: round(sunshineSeconds === null ? null : sunshineSeconds / 3600),
+      snowDepth: round(snowDepthMeters === null ? null : snowDepthMeters * 100),
+      cloudCover: round(average(skiHourValues(hourly, 'cloud_cover', date)), 0),
+      visibilityMin: minimum(skiHourValues(hourly, 'visibility', date)),
+      freezingLevelMax: maximum(skiHourValues(hourly, 'freezing_level_height', date)),
+    };
+  });
+}
+
+/**
+ * Transforme la réponse brute de l'API en prévisions par station et par altitude.
+ * Fonction pure (pas d'appel réseau) : elle est testée dans api.test.ts.
+ */
+export function parseForecastResponse(
+  json: unknown,
+  stations: Station[],
+  fetchedAt: Date,
+): ForecastBundle {
+  const points = listPoints(stations);
+  // Avec un seul point, l'API renvoie un objet ; avec plusieurs, un tableau.
+  const locations = (Array.isArray(json) ? json : [json]) as RawLocation[];
+  if (locations.length !== points.length) {
+    throw new ApiError(
+      'invalid',
+      `Réponse incomplète : ${locations.length} lieu(x) reçu(s) au lieu de ${points.length}`,
+    );
+  }
+  const forecasts: LevelForecast[] = points.map((point, i) => ({
+    stationId: point.station.id,
+    levelId: point.levelId,
+    elevation: point.elevation,
+    days: parseDays(locations[i]),
+  }));
+  return { fetchedAt: fetchedAt.toISOString(), forecasts };
+}
+
+// ---------- Appel réseau ----------
+
+/** Lit le message d'erreur renvoyé par Open-Meteo ({ error: true, reason: "…" }). */
+async function readErrorReason(response: Response): Promise<string> {
+  try {
+    const body = await response.json();
+    return typeof body?.reason === 'string' ? body.reason : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Interroge Open-Meteo pour toutes les stations. Lève une ApiError en cas d'échec. */
+export async function fetchForecast(stations: Station[]): Promise<ForecastBundle> {
+  let response: Response;
+  try {
+    response = await fetch(buildForecastUrl(stations), {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch {
+    throw new ApiError('network', 'Pas de connexion au serveur météo');
+  }
+
+  if (response.status === 429) {
+    throw new ApiError('rate-limit', 'Trop de requêtes envoyées à Open-Meteo, réessayez plus tard');
+  }
+  if (!response.ok) {
+    const reason = await readErrorReason(response);
+    throw new ApiError('http', `Erreur du serveur météo (${response.status}) ${reason}`.trim());
+  }
+
+  let json: unknown;
+  try {
+    json = await response.json();
+  } catch {
+    throw new ApiError('invalid', 'Réponse illisible du serveur météo');
+  }
+  return parseForecastResponse(json, stations, new Date());
+}

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "pra-loup",
+    "name": "Pra Loup",
+    "latitude": 44.3704,
+    "longitude": 6.6048,
+    "levels": [
+      { "id": "low", "label": "Bas du domaine", "elevation": 1600 },
+      { "id": "high", "label": "Haut du domaine", "elevation": 2500 }
+    ]
+  },
+  {
+    "id": "le-sauze",
+    "name": "Le Sauze / Super-Sauze",
+    "latitude": 44.374,
+    "longitude": 6.6812,
+    "levels": [
+      { "id": "low", "label": "Bas du domaine", "elevation": 1400 },
+      { "id": "high", "label": "Haut du domaine", "elevation": 2400 }
+    ]
+  },
+  {
+    "id": "barcelonnette",
+    "name": "Barcelonnette",
+    "latitude": 44.3869,
+    "longitude": 6.6518,
+    "levels": [{ "id": "valley", "label": "Vallée", "elevation": 1135 }]
+  }
+]

@@ -1,0 +1,67 @@
+// Types partagés par toute l'application.
+
+/** Une altitude de référence dans une station (bas ou haut du domaine, vallée…). */
+export interface Level {
+  id: string;
+  label: string;
+  /** Altitude en mètres. */
+  elevation: number;
+}
+
+/** Une station, telle que décrite dans src/data/stations.json. */
+export interface Station {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  levels: Level[];
+}
+
+/**
+ * Météo résumée d'une journée, pour une altitude donnée.
+ * Une valeur `null` signifie « donnée absente dans la réponse de l'API ».
+ */
+export interface DayForecast {
+  /** Date au format AAAA-MM-JJ (heure de Paris). */
+  date: string;
+  /** Code météo WMO (0 = ciel clair, 71-75 = neige…). */
+  weatherCode: number | null;
+  /** Neige fraîche tombée dans la journée (cm). */
+  snowfall: number | null;
+  /** Précipitations totales (mm). */
+  precipitation: number | null;
+  /** Part des précipitations tombée en pluie (mm). */
+  rain: number | null;
+  tempMin: number | null;
+  tempMax: number | null;
+  /** Vent moyen maximal (km/h). */
+  windMax: number | null;
+  /** Rafales maximales (km/h). */
+  gustMax: number | null;
+  /** Durée d'ensoleillement (heures). */
+  sunshineHours: number | null;
+  // Valeurs suivantes calculées à partir des données horaires, sur les heures de ski (9 h-17 h).
+  /** Hauteur de neige au sol (cm), moyenne sur les heures de ski. */
+  snowDepth: number | null;
+  /** Couverture nuageuse moyenne (%). */
+  cloudCover: number | null;
+  /** Visibilité minimale (m). */
+  visibilityMin: number | null;
+  /** Isotherme 0 °C maximal (m). */
+  freezingLevelMax: number | null;
+}
+
+/** Prévisions pour une altitude d'une station. */
+export interface LevelForecast {
+  stationId: string;
+  levelId: string;
+  elevation: number;
+  days: DayForecast[];
+}
+
+/** Ensemble des prévisions, avec la date du relevé. */
+export interface ForecastBundle {
+  /** Date de récupération auprès de l'API (ISO 8601). */
+  fetchedAt: string;
+  forecasts: LevelForecast[];
+}
