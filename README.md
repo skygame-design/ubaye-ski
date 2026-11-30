@@ -1,124 +1,125 @@
 # Ubaye Ski
 
-**Appli en ligne : https://skygame-design.github.io/ubaye-ski/**
+Tableau de bord neige et météo pour choisir **où et quand skier dans l'Ubaye** : Pra Loup,
+Le Sauze / Super-Sauze et Barcelonnette. Chaque journée reçoit un **score de 0 à 100** par
+station et par altitude, expliqué critère par critère.
 
-Tableau de bord neige et météo pour choisir où et quand skier dans l'Ubaye
-(Pra Loup, Le Sauze / Super-Sauze, Barcelonnette).
+- **Appli en ligne** : https://skygame-design.github.io/ubaye-ski/
+- **APK Android (dernière version)** :
+  https://github.com/skygame-design/ubaye-ski/releases/download/apk-latest/ubaye-ski.apk
+- **Données** : [Open-Meteo](https://open-meteo.com/) (gratuit, sans clé d'API, usage non
+  commercial).
 
-Données : [Open-Meteo](https://open-meteo.com/) (gratuit, sans clé d'API).
+## Sommaire
 
-## Lancer le projet
+1. [Utiliser l'appli](#utiliser-lappli)
+2. [Installer sur la tablette](#installer-sur-la-tablette)
+3. [Développer : lancer, tester](#développer--lancer-tester)
+4. [Organisation du code](#organisation-du-code)
+5. [Données et cache](#données-et-cache)
+6. [Score de journée de ski](#score-de-journée-de-ski-0-à-100)
+7. [Déploiement GitHub Pages](#déploiement-github-pages)
+8. [Compilation de l'APK](#compilation-de-lapk-android)
+9. [Faire évoluer l'appli](#faire-évoluer-lappli)
+
+## Utiliser l'appli
+
+| Écran           | Adresse        | Contenu                                                                                         |
+| --------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour ; score et météo par station et altitude ; « Pourquoi ce score ? »     |
+| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★    |
+| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine |
+| **Réglages**    | `#reglages`    | Poids du score, pénalités, stations affichées, unités (°C/°F, km/h – m/s), remise à zéro        |
+
+- **Actualiser** recharge les prévisions. Sinon, elles sont réutilisées pendant 30 minutes.
+- Sans réseau, l'appli affiche les dernières prévisions enregistrées (« données enregistrées »).
+- Les réglages sont enregistrés sur l'appareil et s'appliquent à tous les écrans.
+
+## Installer sur la tablette
+
+**Option 1 – appli web (PWA)** : ouvrir https://skygame-design.github.io/ubaye-ski/ dans
+Chrome, menu **⋮** → **Ajouter à l'écran d'accueil** (ou **Installer l'application**). Elle se
+met à jour toute seule.
+
+**Option 2 – APK Android** :
+
+1. Ouvrir le [lien de l'APK](https://github.com/skygame-design/ubaye-ski/releases/download/apk-latest/ubaye-ski.apk)
+   dans Chrome ; confirmer le téléchargement si Chrome avertit que le fichier peut être
+   dangereux (normal pour un APK hors Play Store).
+2. Ouvrir le fichier téléchargé (notification, ou appli **Mes fichiers** → **Téléchargements**).
+3. La première fois, autoriser l'installation d'applications inconnues : **Paramètres** →
+   autoriser pour **Chrome** (ou **Mes fichiers**) → revenir → **Installer**.
+4. Si Play Protect affiche « Application inconnue » : **Plus de détails** → **Installer quand
+   même**.
+
+Une nouvelle version de l'APK s'installe par-dessus l'ancienne de la même façon.
+
+## Développer : lancer, tester
+
+Prérequis : Node.js 22. Toutes les commandes se lancent à la racine du projet.
 
 ```bash
-npm install      # installe les dépendances (une seule fois)
-npm run dev      # serveur de développement
-npm run build    # compile le site dans dist/
-npm run preview  # sert le contenu de dist/
+npm install          # installe les dépendances (une seule fois)
+npm run dev          # serveur de développement (rechargement automatique)
+npm test             # tests unitaires (Vitest)
+npm run test:watch   # tests relancés à chaque modification
+npm run lint         # ESLint : détecte les erreurs probables
+npm run format       # Prettier : met en forme le code
+npm run build        # compile le site dans dist/ (+ manifeste et service worker)
+npm run preview      # sert le contenu de dist/
 ```
 
-## Tests
+Le projet est développé avec **Claude Code** depuis une tablette : les commandes tournent dans
+la session Claude Code, et la compilation de l'APK se fait sur GitHub Actions.
 
-```bash
-npm test             # lance les tests unitaires (Vitest) une fois
-npm run test:watch   # relance les tests à chaque modification
+## Organisation du code
+
+```
+src/
+├── main.ts               Point d'entrée : en-tête, onglets, chargement, choix de l'écran
+├── style.css             Styles (mobile-first, mode clair et sombre)
+├── config/
+│   └── scoreConfig.ts    Poids et seuils par défaut du score
+├── data/
+│   └── stations.json     Stations et altitudes (à modifier pour en ajouter)
+├── lib/                  Logique, sans affichage (testée : fichiers *.test.ts)
+│   ├── types.ts          Types partagés
+│   ├── api.ts            Appel à Open-Meteo et décodage de la réponse
+│   ├── cache.ts          Cache local des prévisions
+│   ├── forecast.ts       Choix cache / réseau, repli hors-ligne
+│   ├── score.ts          Score d'une journée (0 à 100) et son détail
+│   ├── summary.ts        Score de station, meilleure option, meilleur jour
+│   ├── settings.ts       Réglages : validation, enregistrement
+│   └── units.ts          Conversions °C/°F et km/h – m/s
+└── ui/                   Un fichier par écran + mise en forme
+    ├── todayView.ts · weekView.ts · compareView.ts · settingsView.ts
+    └── format.ts
 ```
 
-## Qualité du code
+Autres fichiers : `vite.config.ts` (compilation et PWA), `capacitor.config.ts` (APK),
+`android/` (projet Android), `public/` (icônes web), `.github/workflows/` (déploiement et APK),
+`scripts/generate-android-icons.cjs` (régénère les icônes Android).
 
-```bash
-npm run lint     # ESLint : détecte les erreurs probables
-npm run format   # Prettier : met en forme le code
-```
+## Données et cache
 
-## Écrans
-
-| Écran           | Adresse        | Contenu                                                                                                  |
-| --------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
-| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour, score et météo par station et altitude, « Pourquoi ce score ? »                |
-| **Semaine**     | `#semaine`     | Tableau des scores sur 7 jours, meilleur jour (★) par station                                            |
-| **Comparateur** | `#comparateur` | Graphiques Chart.js : score, neige fraîche, neige au sol, températures, rafales (bas ou haut du domaine) |
-
-Le code des écrans est dans `src/ui/` (un fichier par écran). Les calculs pour l'affichage
-(score de station, meilleurs choix) sont dans `src/lib/summary.ts`.
-
-## Données
-
-- **Source** : API de prévisions Open-Meteo, interrogée en **un seul appel** pour toutes les
-  stations et altitudes (veille + 7 jours, heure de Paris).
-- **Stations** : `src/data/stations.json`. Chaque station a une ou plusieurs altitudes
-  (`levels`). Pour ajouter une station, il suffit d'ajouter une entrée dans ce fichier.
+- **Un seul appel** à l'API Open-Meteo pour toutes les stations et altitudes : la veille (pour la
+  neige tombée la veille) + 7 jours, heure de Paris.
 - **Heures de ski** : l'enneigement, les nuages, la visibilité et l'isotherme 0 °C sont résumés
   sur la tranche 9 h-17 h.
-- **Cache** : la dernière réponse est enregistrée dans le navigateur (`localStorage`). Elle est
-  réutilisée pendant 30 minutes sans rappeler l'API, et affichée en cas de coupure réseau.
-- **Erreurs gérées** : pas de réseau, limite de requêtes dépassée (HTTP 429), erreur du
-  serveur, réponse incomplète ou illisible.
+- **Cache** (`localStorage`) : la dernière réponse est réutilisée 30 minutes sans rappeler
+  l'API, et affichée en cas de coupure réseau.
+- **Erreurs gérées** : pas de réseau, limite de requêtes (HTTP 429), erreur du serveur, réponse
+  incomplète ou illisible. La date du dernier relevé est toujours affichée.
+- **PWA** : `vite-plugin-pwa` génère le manifeste et un service worker qui garde une copie de
+  l'appli. Elle démarre donc aussi sans réseau.
 
-| Fichier               | Rôle                                          |
-| --------------------- | --------------------------------------------- |
-| `src/lib/types.ts`    | Types partagés (station, prévision du jour…)  |
-| `src/lib/api.ts`      | Construction de l'URL, appel réseau, décodage |
-| `src/lib/cache.ts`    | Lecture et écriture du cache local            |
-| `src/lib/forecast.ts` | Choix entre cache et réseau, repli hors-ligne |
-
-## Application installable et hors-ligne (PWA)
-
-- `vite-plugin-pwa` génère, à chaque `npm run build`, le **manifeste** (nom, icônes, couleurs)
-  et le **service worker** (`sw.js`), qui garde une copie de tous les fichiers de l'appli.
-- Sans réseau, l'appli démarre depuis cette copie et affiche les dernières prévisions
-  enregistrées (cache des données, voir plus haut).
-- Une nouvelle version publiée s'installe automatiquement au lancement suivant.
-- Configuration : `vite.config.ts`. Icônes : `public/` (provisoires, à remplacer en Phase 7).
-
-**Installer sur la tablette** (une fois l'appli en ligne) : ouvrir l'adresse dans Chrome,
-menu **⋮** → **Ajouter à l'écran d'accueil** (ou **Installer l'application**). L'appli s'ouvre
-ensuite en plein écran, comme une application normale.
-
-## Mise en ligne (GitHub Pages)
-
-- Adresse : **https://skygame-design.github.io/ubaye-ski/**
-- Le workflow `.github/workflows/deploy.yml` se lance à chaque push sur `main` : installation,
-  tests, lint, compilation, puis publication du dossier `dist/`. Si un test échoue, rien n'est
-  publié.
-- Suivi : onglet **Actions** du dépôt (✅ vert = en ligne, ❌ rouge = cliquer pour voir l'erreur).
-- Relancer à la main : **Actions** → **Déploiement GitHub Pages** → **Run workflow**.
-- Réglage nécessaire (une seule fois) : **Settings** → **Pages** → **Source : GitHub Actions**.
-
-## Application Android (APK)
-
-L'APK est compilé par GitHub Actions (aucun outil Android n'est nécessaire sur la tablette).
-
-- **Téléchargement direct (toujours la dernière version)** :
-  https://github.com/skygame-design/ubaye-ski/releases/download/apk-latest/ubaye-ski.apk
-- Page de la Release : https://github.com/skygame-design/ubaye-ski/releases/tag/apk-latest
-
-**Installer sur la tablette** :
-
-1. Ouvrir le lien de téléchargement dans Chrome ; confirmer le téléchargement si Chrome avertit
-   que le fichier peut être dangereux (c'est normal pour un APK hors Play Store).
-2. Ouvrir le fichier téléchargé (notification, ou appli **Mes fichiers** → **Téléchargements**).
-3. La première fois, Android demande d'autoriser l'installation d'applications inconnues :
-   **Paramètres** → autoriser pour **Chrome** (ou **Mes fichiers**) → revenir → **Installer**.
-4. Play Protect peut afficher « Application inconnue » : **Plus de détails** →
-   **Installer quand même**.
-
-Une nouvelle version s'installe par-dessus l'ancienne de la même façon (même clé de signature).
-
-**Fonctionnement** :
-
-- `capacitor.config.ts` : identifiant `fr.ubayeski.app`, nom « Ubaye Ski », site dans `dist/`.
-- `android/` : projet Android généré par Capacitor (`npx cap add android`).
-- `.github/workflows/android.yml` : à chaque push sur `main` → tests, `npm run build`,
-  `npx cap sync android`, Java 21, `./gradlew assembleDebug`, puis publication de l'APK dans la
-  Release `apk-latest` (remplacée à chaque fois) et en artefact du workflow.
-- Le numéro de version (`1.0.N`) est le numéro de compilation GitHub Actions.
-- `android/app/debug.keystore` : clé de **debug** volontairement committée (mot de passe public
-  `android`), pour que chaque APK puisse remplacer le précédent. Elle ne permet pas de publier
-  sur le Play Store.
+⚠️ La neige au sol vient d'un **modèle météo** : il ignore la neige de culture et le damage, et
+peut sous-estimer l'enneigement réel des pistes.
 
 ## Score de journée de ski (0 à 100)
 
-Calculé par `src/lib/score.ts`, réglable dans `src/config/scoreConfig.ts`.
+Calculé par `src/lib/score.ts`. Valeurs par défaut dans `src/config/scoreConfig.ts` ; les poids
+et pénalités se règlent aussi dans l'écran **Réglages**.
 
 | Critère                        | Points | Note maximale quand…                         |
 | ------------------------------ | -----: | -------------------------------------------- |
@@ -133,8 +134,42 @@ Calculé par `src/lib/score.ts`, réglable dans `src/config/scoreConfig.ts`.
 | **Plafond** neige insuffisante |        | score limité à 20 sous 20 cm de neige au sol |
 
 - Une donnée absente rapporte la moitié des points du critère et elle est signalée.
-- Le détail de chaque critère est conservé, pour pouvoir expliquer le score.
+- Score d'une station = moyenne de ses altitudes. La « meilleure option du jour » désigne une
+  altitude précise.
+- Aucun « meilleur jour » n'est mis en avant si tous les scores sont égaux.
+- Cas types testés : poudreuse, grand beau, tempête, redoux.
 
-## Avancement
+## Déploiement GitHub Pages
 
-Voir la section « Journal d'avancement » de [CLAUDE.md](./CLAUDE.md).
+- `.github/workflows/deploy.yml` se lance à **chaque push sur `main`** : `npm ci`, tests, lint,
+  compilation, puis publication de `dist/`. Si un test échoue, rien n'est publié.
+- Suivi : onglet **Actions** du dépôt (✅ = en ligne, ❌ = cliquer pour voir l'erreur).
+- Relancer à la main : **Actions** → **Déploiement GitHub Pages** → **Run workflow**.
+- Réglage du dépôt (fait une fois) : **Settings** → **Pages** → **Source : GitHub Actions**.
+
+## Compilation de l'APK Android
+
+L'APK est compilé par GitHub Actions : aucun outil Android n'est nécessaire sur la tablette.
+
+- `.github/workflows/android.yml`, à **chaque push sur `main`** : tests, `npm run build`,
+  `npx cap sync android`, Java 21, `./gradlew assembleDebug`, puis publication de l'APK dans la
+  Release **`apk-latest`** (remplacée à chaque fois, lien fixe) et en artefact du workflow.
+- `capacitor.config.ts` : identifiant `fr.ubayeski.app`, nom « Ubaye Ski », site dans `dist/`.
+- Le numéro de version (`1.0.N`) est le numéro de compilation GitHub Actions.
+- `android/app/debug.keystore` : clé de **debug** volontairement committée (mot de passe public
+  `android`) pour que chaque APK puisse remplacer le précédent. Elle ne permet pas de publier sur
+  le Play Store.
+- Icônes et écran de démarrage : `android/app/src/main/res/`, régénérables avec
+  `node scripts/generate-android-icons.cjs`.
+- Solution de secours : [PWABuilder](https://www.pwabuilder.com/) à partir de l'adresse GitHub
+  Pages.
+
+## Faire évoluer l'appli
+
+- **Ajouter une station** : ajouter une entrée dans `src/data/stations.json` (identifiant, nom,
+  coordonnées, une ou plusieurs altitudes). Aucun code à modifier. Penser à ajouter une couleur
+  `--series-4` dans `src/style.css` au-delà de 3 stations.
+- **Changer les seuils du score** : `src/config/scoreConfig.ts`, puis `npm test`.
+- **Idées d'évolutions** : voir les
+  [issues du dépôt](https://github.com/skygame-design/ubaye-ski/issues).
+- **Avancement du projet** : section « Journal d'avancement » de [CLAUDE.md](./CLAUDE.md).
