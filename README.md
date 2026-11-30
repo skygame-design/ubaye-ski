@@ -72,6 +72,16 @@ Le code des écrans est dans `src/ui/` (un fichier par écran). Les calculs pour
 menu **⋮** → **Ajouter à l'écran d'accueil** (ou **Installer l'application**). L'appli s'ouvre
 ensuite en plein écran, comme une application normale.
 
+## Mise en ligne (GitHub Pages)
+
+- Adresse : **https://skygame-design.github.io/ubaye-ski/**
+- Le workflow `.github/workflows/deploy.yml` se lance à chaque push sur `main` : installation,
+  tests, lint, compilation, puis publication du dossier `dist/`. Si un test échoue, rien n'est
+  publié.
+- Suivi : onglet **Actions** du dépôt (✅ vert = en ligne, ❌ rouge = cliquer pour voir l'erreur).
+- Relancer à la main : **Actions** → **Déploiement GitHub Pages** → **Run workflow**.
+- Réglage nécessaire (une seule fois) : **Settings** → **Pages** → **Source : GitHub Actions**.
+
 ## Score de journée de ski (0 à 100)
 
 Calculé par `src/lib/score.ts`, réglable dans `src/config/scoreConfig.ts`.
