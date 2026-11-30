@@ -1,44 +1,20 @@
-// Phase 0 : premier appel à l'API Open-Meteo, affiché tel quel.
-// Ce fichier sera remplacé par les vrais écrans en Phase 3.
+// Écran provisoire (Phase 1) : toutes les stations, avec cache et gestion d'erreurs.
+// Il sera remplacé par les vrais écrans (Aujourd'hui, Semaine, Comparateur) en Phase 3.
 import './style.css';
+import stationsData from './data/stations.json';
+import { loadForecast, type ForecastResult } from './lib/forecast';
+import type { DayForecast, LevelForecast, Station } from './lib/types';
 
-// Barcelonnette (vallée) — coordonnées provisoires, vérifiées en Phase 1.
-const BARCELONNETTE = { name: 'Barcelonnette', latitude: 44.39, longitude: 6.65, elevation: 1135 };
+const stations = stationsData as Station[];
 
-const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
-
-/** Forme (partielle) de la réponse journalière d'Open-Meteo. */
-interface DailyForecast {
-  time: string[];
-  snowfall_sum: (number | null)[];
-  temperature_2m_min: (number | null)[];
-  temperature_2m_max: (number | null)[];
-  wind_gusts_10m_max: (number | null)[];
-}
-
-async function fetchDailyForecast(): Promise<DailyForecast> {
-  const params = new URLSearchParams({
-    latitude: String(BARCELONNETTE.latitude),
-    longitude: String(BARCELONNETTE.longitude),
-    elevation: String(BARCELONNETTE.elevation),
-    timezone: 'Europe/Paris',
-    forecast_days: '7',
-    daily: 'snowfall_sum,temperature_2m_min,temperature_2m_max,wind_gusts_10m_max',
-  });
-  const response = await fetch(`${FORECAST_URL}?${params}`);
-  if (!response.ok) {
-    throw new Error(`Erreur HTTP ${response.status}`);
-  }
-  const json = await response.json();
-  if (!json.daily?.time) {
-    throw new Error('Réponse incomplète de l’API');
-  }
-  return json.daily as DailyForecast;
+/** Date du jour à Paris, au format AAAA-MM-JJ (comme les dates de l'API). */
+function todayInParis(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
 }
 
 /** Affiche une valeur numérique ou « – » si elle manque. */
-function show(value: number | null | undefined, unit: string): string {
-  return value == null ? '–' : `${Math.round(value * 10) / 10} ${unit}`;
+function show(value: number | null, unit: string): string {
+  return value === null ? '–' : `${Math.round(value * 10) / 10} ${unit}`;
 }
 
 function formatDay(isoDate: string): string {
@@ -49,42 +25,95 @@ function formatDay(isoDate: string): string {
   });
 }
 
-function renderTable(daily: DailyForecast): string {
-  const rows = daily.time
-    .map(
-      (day, i) => `
-      <tr>
-        <td>${formatDay(day)}</td>
-        <td>${show(daily.snowfall_sum[i], 'cm')}</td>
-        <td>${show(daily.temperature_2m_min[i], '°C')} / ${show(daily.temperature_2m_max[i], '°C')}</td>
-        <td>${show(daily.wind_gusts_10m_max[i], 'km/h')}</td>
-      </tr>`,
-    )
-    .join('');
+function renderRow(day: DayForecast): string {
   return `
-    <table>
-      <thead>
-        <tr><th>Jour</th><th>Neige</th><th>Min / Max</th><th>Rafales</th></tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    <tr>
+      <td>${formatDay(day.date)}</td>
+      <td>${show(day.snowfall, 'cm')}</td>
+      <td>${show(day.snowDepth, 'cm')}</td>
+      <td>${show(day.tempMin, '°')} / ${show(day.tempMax, '°')}</td>
+      <td>${show(day.gustMax, 'km/h')}</td>
+      <td>${show(day.freezingLevelMax, 'm')}</td>
+    </tr>`;
 }
 
-async function main(): Promise<void> {
+function renderLevel(station: Station, forecast: LevelForecast): string {
+  const level = station.levels.find((l) => l.id === forecast.levelId);
+  const today = todayInParis();
+  const rows = forecast.days
+    .filter((day) => day.date >= today)
+    .map(renderRow)
+    .join('');
+  return `
+    <h3>${level?.label ?? forecast.levelId} · ${forecast.elevation} m</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Jour</th><th>Neige fraîche</th><th>Au sol</th><th>Min / Max</th><th>Rafales</th><th>Iso 0 °C</th></tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderForecasts(result: ForecastResult): string {
+  if (!result.bundle) return '';
+  return stations
+    .map((station) => {
+      const levels = result.bundle!.forecasts.filter((f) => f.stationId === station.id);
+      return `<section class="station"><h2>${station.name}</h2>${levels
+        .map((forecast) => renderLevel(station, forecast))
+        .join('')}</section>`;
+    })
+    .join('');
+}
+
+/** Bandeau d'état : date du relevé, origine des données, erreur éventuelle. */
+function renderStatus(result: ForecastResult): string {
+  const parts: string[] = [];
+  if (result.bundle) {
+    const fetchedAt = new Date(result.bundle.fetchedAt).toLocaleString('fr-FR', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+    const origin = result.source === 'cache' ? ' (données enregistrées)' : '';
+    parts.push(`<p class="meta">Relevé du ${fetchedAt}${origin} · Open-Meteo</p>`);
+  }
+  if (result.error) {
+    const fallback = result.bundle
+      ? 'Affichage des dernières données connues.'
+      : 'Aucune donnée enregistrée pour l’instant.';
+    parts.push(`<p class="error">${result.error.message}. ${fallback}</p>`);
+  }
+  return parts.join('');
+}
+
+async function refresh(force: boolean): Promise<void> {
+  const status = document.querySelector<HTMLElement>('#status')!;
+  const content = document.querySelector<HTMLElement>('#content')!;
+  const button = document.querySelector<HTMLButtonElement>('#refresh')!;
+  button.disabled = true;
+  status.innerHTML = '<p class="meta">Chargement des prévisions…</p>';
+
+  const result = await loadForecast(stations, { force });
+  status.innerHTML = renderStatus(result);
+  content.innerHTML = renderForecasts(result);
+  button.disabled = false;
+}
+
+function main(): void {
   const app = document.querySelector<HTMLDivElement>('#app')!;
   app.innerHTML = `
-    <header><h1>Ubaye Ski</h1><p>${BARCELONNETTE.name} · ${BARCELONNETTE.elevation} m</p></header>
-    <main id="content"><p>Chargement des prévisions…</p></main>`;
-  const content = app.querySelector<HTMLElement>('#content')!;
-
-  try {
-    const daily = await fetchDailyForecast();
-    const updatedAt = new Date().toLocaleString('fr-FR');
-    content.innerHTML = `${renderTable(daily)}<p class="meta">Relevé du ${updatedAt} · Open-Meteo</p>`;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    content.innerHTML = `<p class="error">Impossible de charger les prévisions (${message}).</p>`;
-  }
+    <header>
+      <div><h1>Ubaye Ski</h1><p>Prévisions neige et météo</p></div>
+      <button id="refresh" type="button">Actualiser</button>
+    </header>
+    <main>
+      <div id="status"></div>
+      <div id="content"></div>
+    </main>`;
+  document.querySelector('#refresh')!.addEventListener('click', () => refresh(true));
+  refresh(false);
 }
 
 main();

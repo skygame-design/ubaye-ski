@@ -147,7 +147,7 @@ Après chaque phase : tests, commit, push, résumé.
 ## Journal d'avancement
 
 - [x] Phase 0 — Dépôt et projet de base (dépôt privé `skygame-design/ubaye-ski`, Vite + TS 6, ESLint/Prettier, premier appel Open-Meteo)
-- [ ] Phase 1 — Données
+- [x] Phase 1 — Données (stations vérifiées par géocodage, appel unique multi-points, cache 30 min + repli hors-ligne, erreurs typées, 18 tests)
 - [ ] Phase 2 — Score
 - [ ] Phase 3 — Interface
 - [ ] Phase 4 — PWA hors-ligne

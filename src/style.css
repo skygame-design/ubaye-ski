@@ -35,6 +35,10 @@ body {
 }
 
 header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 16px;
   background: var(--accent);
   color: var(--on-accent);
@@ -85,4 +89,44 @@ th {
 
 .error {
   color: var(--error);
+}
+
+header button {
+  padding: 10px 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+header button:disabled {
+  opacity: 0.5;
+}
+
+.station {
+  margin-top: 24px;
+}
+
+.station h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.station h3 {
+  margin: 16px 0 8px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+/* Le tableau défile horizontalement sur un écran étroit au lieu de déborder. */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 8px;
+}
+
+.table-wrap table {
+  min-width: 560px;
 }
