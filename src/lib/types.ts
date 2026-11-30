@@ -26,6 +26,8 @@ export interface Station {
   levels: Level[];
   /** Secteurs et orientations (facultatif) : permet de nommer les secteurs abrités du vent. */
   sectors?: Sector[];
+  /** Plan des pistes (facultatif) : image affichée dans l'appli et PDF d'origine. */
+  pisteMap?: { image: string; pdf: string };
 }
 
 /**

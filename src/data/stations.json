@@ -5,9 +5,51 @@
     "latitude": 44.3704,
     "longitude": 6.6048,
     "levels": [
-      { "id": "low", "label": "Bas du domaine", "elevation": 1600 },
-      { "id": "high", "label": "Haut du domaine", "elevation": 2500 }
-    ]
+      {
+        "id": "low",
+        "label": "Bas du domaine",
+        "elevation": 1600
+      },
+      {
+        "id": "high",
+        "label": "Haut du domaine",
+        "elevation": 2500
+      }
+    ],
+    "sectors": [
+      {
+        "name": "Molanès",
+        "aspect": 105
+      },
+      {
+        "name": "La Clappe – Dalle en Pente",
+        "aspect": 35
+      },
+      {
+        "name": "Costebelle",
+        "aspect": 39
+      },
+      {
+        "name": "Péguiéou",
+        "aspect": 87
+      },
+      {
+        "name": "Le Lac – Bergeries",
+        "aspect": 30
+      },
+      {
+        "name": "Gimette",
+        "aspect": 93
+      },
+      {
+        "name": "Agneliers – Quartiers",
+        "aspect": 106
+      }
+    ],
+    "pisteMap": {
+      "image": "plans/pra-loup.webp",
+      "pdf": "plans/pra-loup.pdf"
+    }
   },
   {
     "id": "le-sauze",
@@ -15,15 +57,55 @@
     "latitude": 44.374,
     "longitude": 6.6812,
     "levels": [
-      { "id": "low", "label": "Bas du domaine", "elevation": 1400 },
-      { "id": "high", "label": "Haut du domaine", "elevation": 2400 }
-    ]
+      {
+        "id": "low",
+        "label": "Bas du domaine",
+        "elevation": 1400
+      },
+      {
+        "id": "high",
+        "label": "Haut du domaine",
+        "elevation": 2400
+      }
+    ],
+    "sectors": [
+      {
+        "name": "Sauze 1400",
+        "aspect": 359
+      },
+      {
+        "name": "Le Brec – Côte 2200",
+        "aspect": 346
+      },
+      {
+        "name": "Grands Vallons",
+        "aspect": 50
+      },
+      {
+        "name": "La Rente – Col de Fours",
+        "aspect": 8
+      },
+      {
+        "name": "L'Alp",
+        "aspect": 290
+      }
+    ],
+    "pisteMap": {
+      "image": "plans/le-sauze.webp",
+      "pdf": "plans/le-sauze.pdf"
+    }
   },
   {
     "id": "barcelonnette",
     "name": "Barcelonnette",
     "latitude": 44.3869,
     "longitude": 6.6518,
-    "levels": [{ "id": "valley", "label": "Vallée", "elevation": 1135 }]
+    "levels": [
+      {
+        "id": "valley",
+        "label": "Vallée",
+        "elevation": 1135
+      }
+    ]
   }
 ]
