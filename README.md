@@ -37,6 +37,15 @@ station et par altitude, expliqué critère par critère.
 - **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
   site), date de compilation, commit et © 2026 Skygame.
 
+### Plans des pistes
+
+- Bouton **🗺️ Plan des pistes** dans les cartes de Pra Loup et du Sauze (écran Aujourd'hui) →
+  écran `#plan/pra-loup` ou `#plan/le-sauze`.
+- Image zoomable (100 à 300 %, faire glisser pour se déplacer), **consultable hors-ligne**, et
+  liste des secteurs avec leur exposition. Sur le site web, lien vers le PDF d'origine.
+- Fichiers : `public/plans/*.pdf` (plans officiels) et `public/plans/*.webp` (images tirées des
+  PDF, 2400 px de large, car le navigateur intégré de l'APK n'affiche pas les PDF).
+
 ### Vent : quel versant, quel secteur
 
 Chaque station de l'écran Aujourd'hui indique la **direction du vent** (dominante du jour,
@@ -47,18 +56,32 @@ Open-Meteo) et les rafales, puis :
 - « **préférez le bas du domaine** » quand les rafales en haut dépassent 40 km/h et celles du
   bas d'au moins 15 km/h ;
 - « vent faible » (rafales < 25 km/h) : tous les versants conviennent ;
-- les **secteurs conseillés**, si l'orientation des secteurs est renseignée dans
-  `src/data/stations.json` (champ facultatif `sectors`). Exemple :
+- les **secteurs conseillés** : ceux dont l'exposition est à moins de 67,5° du versant abrité ;
+  si aucun ne l'est, le **secteur le moins exposé**.
 
-  ```json
-  "sectors": [
-    { "name": "Nom du secteur", "aspect": 0 }
-  ]
-  ```
+**Exposition des secteurs (données IGN)** : les secteurs (noms tirés des plans des pistes) et
+leur exposition sont dans `src/data/stations.json` (champ `sectors`, `aspect` en degrés : 0 =
+pentes face au nord, 90 = est, 180 = sud, 270 = ouest). Ils sont calculés une fois pour toutes
+par `scripts/compute-sector-aspects.mjs` :
 
-  `aspect` = direction vers laquelle les pentes descendent, en degrés : 0 = face au nord,
-  90 = est, 180 = sud, 270 = ouest. Un secteur est conseillé si son orientation est à moins de
-  67,5° de l'exposition abritée.
+1. **API Carto IGN** (module `wfs-geoportail`, couche BD TOPO `transport_par_cable`) : tracé des
+   remontées mécaniques de chaque secteur ;
+2. **API Altimétrie IGN** (Géoplateforme, RGE ALTI) : altitude autour de 5 points de chaque
+   remontée, d'où la direction de descente de la pente ;
+3. moyenne par secteur, enregistrée dans `stations.json`.
+
+Résultats vérifiés par une seconde méthode (direction sommet → départ de chaque remontée). Pour
+recalculer : `node scripts/compute-sector-aspects.mjs` (l'appli, elle, n'appelle pas l'IGN).
+
+| Pra Loup                   | Exposition     | Le Sauze                | Exposition     |
+| -------------------------- | -------------- | ----------------------- | -------------- |
+| Molanès                    | est (105°)     | Sauze 1400              | nord (359°)    |
+| La Clappe – Dalle en Pente | nord-est (35°) | Le Brec – Côte 2200     | nord (346°)    |
+| Costebelle                 | nord-est (39°) | Grands Vallons          | nord-est (50°) |
+| Péguiéou                   | est (87°)      | La Rente – Col de Fours | nord (8°)      |
+| Le Lac – Bergeries         | nord-est (30°) | L'Alp                   | ouest (290°)   |
+| Gimette                    | est (93°)      |                         |                |
+| Agneliers – Quartiers      | est (106°)     |                         |                |
 
 Code : `src/lib/wind.ts` (testé).
 

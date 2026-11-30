@@ -88,6 +88,10 @@ function renderWind(levels: LevelDay[], sectors: Sector[] | undefined, units: Un
     lines.push(`Versants abrités : exposition <strong>${advice.shelteredSide}</strong>.`);
     if (advice.shelteredSectors.length > 0) {
       lines.push(`Secteurs conseillés : <strong>${advice.shelteredSectors.join(', ')}</strong>.`);
+    } else if (advice.leastExposedSector) {
+      lines.push(
+        `Aucun secteur vraiment abrité ; le moins exposé : <strong>${advice.leastExposedSector}</strong>.`,
+      );
     }
   }
   if (advice.preferLowLevel) {
@@ -128,6 +132,7 @@ export function renderToday(
             ${scoreBadge(stationDay.score, 'large')}
           </header>
           ${renderWind(stationDay.levels, station.sectors, units)}
+          ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
           ${stationDay.levels.map((l) => renderLevel(l, units)).join('')}
         </article>`;
     })

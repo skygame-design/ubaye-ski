@@ -61,6 +61,8 @@ export interface WindAdvice {
   preferLowLevel: boolean;
   /** Secteurs abrités (si leurs orientations sont renseignées dans stations.json). */
   shelteredSectors: string[];
+  /** Aucun secteur abrité : celui dont l'exposition est la plus proche du versant abrité. */
+  leastExposedSector: string | null;
 }
 
 /**
@@ -91,18 +93,24 @@ export function windAdvice(levels: LevelDay[], sectors: Sector[] = []): WindAdvi
       shelteredSide: null,
       preferLowLevel,
       shelteredSectors: [],
+      leastExposedSector: null,
     };
   }
 
   const aspect = shelteredAspect(direction);
+  const sheltered = sectors.filter(
+    (sector) => angleBetween(sector.aspect, aspect) <= SHELTER_TOLERANCE,
+  );
+  const leastExposed = [...sectors].sort(
+    (a, b) => angleBetween(a.aspect, aspect) - angleBetween(b.aspect, aspect),
+  )[0];
   return {
     light,
     windFrom: compassName(direction),
     gustMax,
     shelteredSide: compassName(aspect),
     preferLowLevel,
-    shelteredSectors: sectors
-      .filter((sector) => angleBetween(sector.aspect, aspect) <= SHELTER_TOLERANCE)
-      .map((sector) => sector.name),
+    shelteredSectors: sheltered.map((sector) => sector.name),
+    leastExposedSector: sheltered.length === 0 && leastExposed ? leastExposed.name : null,
   };
 }

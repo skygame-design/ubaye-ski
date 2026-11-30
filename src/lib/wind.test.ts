@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import stationsData from '../data/stations.json';
 import type { LevelDay } from './summary';
-import type { DayForecast } from './types';
+import type { DayForecast, Station } from './types';
 import { angleBetween, compassName, shelteredAspect, windAdvice } from './wind';
 
 function levelDay(gustMax: number | null, windDirection: number | null): LevelDay {
@@ -64,5 +65,47 @@ describe('windAdvice', () => {
     const advice = windAdvice([levelDay(50, null)]);
     expect(advice.windFrom).toBeNull();
     expect(advice.shelteredSide).toBeNull();
+  });
+});
+
+describe('secteurs réels (stations.json, expositions IGN)', () => {
+  const stations = stationsData as Station[];
+  const sectorsOf = (id: string) => stations.find((s) => s.id === id)!.sectors!;
+
+  it('chaque secteur a un nom unique et une exposition entre 0 et 359°', () => {
+    for (const station of stations.filter((s) => s.sectors)) {
+      const names = station.sectors!.map((s) => s.name);
+      expect(new Set(names).size).toBe(names.length);
+      for (const sector of station.sectors!) {
+        expect(sector.aspect).toBeGreaterThanOrEqual(0);
+        expect(sector.aspect).toBeLessThan(360);
+      }
+    }
+  });
+
+  it('Pra Loup, vent de nord-ouest : secteurs exposés est / sud-est', () => {
+    const advice = windAdvice([levelDay(50, 315)], sectorsOf('pra-loup'));
+    expect(advice.shelteredSectors).toEqual([
+      'Molanès',
+      'Péguiéou',
+      'Gimette',
+      'Agneliers – Quartiers',
+    ]);
+  });
+
+  it('Le Sauze, vent de nord-ouest : aucun secteur abrité, le moins exposé est indiqué', () => {
+    const advice = windAdvice([levelDay(50, 315)], sectorsOf('le-sauze'));
+    expect(advice.shelteredSectors).toEqual([]);
+    expect(advice.leastExposedSector).toBe('Grands Vallons');
+  });
+
+  it('Le Sauze, vent du sud : les secteurs exposés au nord sont abrités', () => {
+    const advice = windAdvice([levelDay(50, 180)], sectorsOf('le-sauze'));
+    expect(advice.shelteredSectors).toEqual([
+      'Sauze 1400',
+      'Le Brec – Côte 2200',
+      'Grands Vallons',
+      'La Rente – Col de Fours',
+    ]);
   });
 });
