@@ -1,8 +1,12 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** Infos de compilation affichées dans les Réglages (commit fourni par GitHub Actions). */
+/**
+ * Infos de compilation affichées dans les Réglages (« À propos ») :
+ * version (APP_VERSION, fournie par le workflow de l'APK), commit et date.
+ */
 const BUILD_INFO = {
+  version: process.env.APP_VERSION ?? '',
   commit: (process.env.GITHUB_SHA ?? 'local').slice(0, 7),
   date: new Date().toISOString(),
 };
@@ -47,6 +51,8 @@ export default defineConfig({
         // toutes les pages (indispensable dans l'APK, qui n'est presque jamais vraiment fermé).
         skipWaiting: true,
         clientsClaim: true,
+        // Dans l'APK uniquement : le service worker se supprime lui-même (voir ce fichier).
+        importScripts: ['sw-apk-cleanup.js'],
       },
     }),
   ],
