@@ -650,3 +650,54 @@ details summary {
   color: var(--text);
   font: inherit;
 }
+
+/* ---------- Plan des pistes ---------- */
+.plan-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Zone défilante : l'image peut être plus large que l'écran quand on zoome. */
+.plan-viewport {
+  overflow: auto;
+  max-height: 75vh;
+  border-radius: 12px;
+  background: var(--surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.plan-viewport img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.plan-sectors {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.plan-sectors h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.plan-sectors ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.pdf-link {
+  color: var(--accent);
+  font-weight: 600;
+}

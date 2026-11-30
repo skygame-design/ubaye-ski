@@ -43,7 +43,8 @@ export default defineConfig({
       // Service worker (Workbox) : met en cache tous les fichiers de l'appli.
       // Les prévisions, elles, sont gardées par notre propre cache (src/lib/cache.ts).
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Les plans des pistes (webp) sont gardés pour être consultables hors-ligne ; pas les PDF.
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,webmanifest}'],
         // Sans réseau, toute ouverture de page renvoie l'appli en cache.
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

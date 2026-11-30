@@ -23,6 +23,7 @@ import type { Station } from './lib/types';
 import { mountCompareCharts, renderCompare, type AltitudeChoice } from './ui/compareView';
 import { todayInParis } from './ui/format';
 import { alertsHowText, renderSettings, sliderText, totalText } from './ui/settingsView';
+import { renderPlan, ZOOM_LEVELS } from './ui/planView';
 import { renderToday } from './ui/todayView';
 import { renderWeek } from './ui/weekView';
 
@@ -41,11 +42,23 @@ const state: {
   result: ForecastResult | null;
   settings: Settings;
   altitude: AltitudeChoice;
+  /** Zoom du plan des pistes (largeur de l'image en %). */
+  planZoom: number;
   /** Nettoyage de l'écran précédent (destruction des graphiques). */
   cleanup: (() => void) | null;
-} = { result: null, settings: loadSettings(localStorage), altitude: 'high', cleanup: null };
+} = {
+  result: null,
+  settings: loadSettings(localStorage),
+  altitude: 'high',
+  planZoom: ZOOM_LEVELS[0],
+  cleanup: null,
+};
+
+/** Préfixe de l'adresse des plans des pistes : #plan/pra-loup… */
+const PLAN_PREFIX = '#plan/';
 
 function currentHash(): string {
+  if (location.hash.startsWith(PLAN_PREFIX)) return location.hash;
   return VIEWS.some((v) => v.hash === location.hash) ? location.hash : VIEWS[0].hash;
 }
 
@@ -108,6 +121,16 @@ function renderView(): void {
   // Les réglages s'affichent même sans données météo.
   if (hash === '#reglages') {
     content.innerHTML = renderSettings(state.settings, stations);
+    return;
+  }
+
+  // Plan des pistes : affiché même sans données météo (image enregistrée dans l'appli).
+  if (hash.startsWith(PLAN_PREFIX)) {
+    const station = stations.find((s) => s.id === hash.slice(PLAN_PREFIX.length));
+    // Dans l'APK, le PDF ne peut pas s'afficher : le lien n'est proposé que sur le site web.
+    content.innerHTML = station
+      ? renderPlan(station, state.planZoom, !notificationsSupported())
+      : '<p class="meta">Station inconnue.</p>';
     return;
   }
 
@@ -262,7 +285,11 @@ function main(): void {
   content.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     const altitudeButton = target.closest<HTMLButtonElement>('[data-altitude]');
-    if (altitudeButton) {
+    const zoomButton = target.closest<HTMLButtonElement>('[data-zoom]');
+    if (zoomButton) {
+      state.planZoom = Number(zoomButton.dataset.zoom);
+      renderView();
+    } else if (altitudeButton) {
       state.altitude = altitudeButton.dataset.altitude as AltitudeChoice;
       renderView();
     } else if (target.closest('#settings-reset')) {
