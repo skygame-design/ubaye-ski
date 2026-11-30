@@ -24,16 +24,32 @@ station et par altitude, expliqué critère par critère.
 
 ## Utiliser l'appli
 
-| Écran           | Adresse        | Contenu                                                                                         |
-| --------------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour ; score et météo par station et altitude ; « Pourquoi ce score ? »     |
-| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★    |
-| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine |
-| **Réglages**    | `#reglages`    | Poids du score, pénalités, stations affichées, unités (°C/°F, km/h – m/s), remise à zéro        |
+| Écran           | Adresse        | Contenu                                                                                           |
+| --------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour ; score et météo par station et altitude ; « Pourquoi ce score ? »       |
+| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★      |
+| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine   |
+| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos |
 
 - **Actualiser** recharge les prévisions. Sinon, elles sont réutilisées pendant 30 minutes.
 - Sans réseau, l'appli affiche les dernières prévisions enregistrées (« données enregistrées »).
 - Les réglages sont enregistrés sur l'appareil et s'appliquent à tous les écrans.
+- **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
+  site), date de compilation, commit et © 2026 Skygame.
+
+### Alertes poudreuse
+
+- À activer dans **Réglages** → **Alertes poudreuse**, avec le **seuil** (5 à 60 cm de neige
+  fraîche sur la journée, 20 cm par défaut).
+- Quand une chute au moins égale au seuil est annoncée dans les 7 jours (stations affichées, bas
+  ou haut du domaine), un **bandeau** apparaît dans l'écran Aujourd'hui.
+- Dans l'**APK**, une **notification** est programmée la veille à 18 h (ou tout de suite si
+  c'est déjà passé), une seule par jour de poudreuse. Android demande l'autorisation à
+  l'activation.
+- Les prévisions ne sont mises à jour qu'à l'ouverture de l'appli : l'ouvrir de temps en temps
+  garde les alertes à jour (une notification devenue fausse est annulée).
+- Code : `src/lib/alerts.ts` (repérage et planification, testés), `src/lib/notifications.ts`
+  (programmation Android via `@capacitor/local-notifications`).
 
 ## Installer sur la tablette
 
@@ -112,9 +128,9 @@ Autres fichiers : `vite.config.ts` (compilation et PWA), `capacitor.config.ts` (
   incomplète ou illisible. La date du dernier relevé est toujours affichée.
 - **PWA** : `vite-plugin-pwa` génère le manifeste et un service worker qui garde une copie de
   l'appli. Elle démarre donc aussi sans réseau. Le service worker n'est enregistré que sur le
-  **site web** (`setupServiceWorker` dans `src/main.ts`) : dans l'APK il est inutile et il
-  empêchait les mises à jour d'apparaître, il y est donc supprimé au démarrage.
-- **Version** : la date de compilation et le commit sont affichés en bas de l'écran Réglages.
+  **site web** (`setupServiceWorker` dans `src/main.ts`). Dans l'APK il est inutile et il
+  empêchait les mises à jour d'apparaître : `public/sw-apk-cleanup.js` le fait se supprimer
+  lui-même dès qu'il s'active dans l'APK, puis recharge l'appli.
 
 ⚠️ La neige au sol vient d'un **modèle météo** : il ignore la neige de culture et le damage, et
 peut sous-estimer l'enneigement réel des pistes.

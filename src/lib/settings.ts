@@ -14,6 +14,8 @@ export interface Settings {
   /** Identifiants des stations masquées (une station ajoutée plus tard est donc visible). */
   hiddenStations: string[];
   units: { temperature: TemperatureUnit; wind: WindUnit };
+  /** Alertes poudreuse : activées ou non, et chute de neige minimale (cm) qui les déclenche. */
+  alerts: { enabled: boolean; thresholdCm: number };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,10 +26,14 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   hiddenStations: [],
   units: { temperature: 'celsius', wind: 'kmh' },
+  alerts: { enabled: false, thresholdCm: 20 },
 };
 
 /** Bornes des curseurs de réglage (en points). */
 export const POINTS_RANGE = { min: 0, max: 50 };
+
+/** Bornes du seuil d'alerte poudreuse (cm de neige fraîche annoncée). */
+export const ALERT_THRESHOLD_RANGE = { min: 5, max: 60, step: 5 };
 
 const SETTINGS_KEY = 'ubaye-ski:settings:v1';
 
@@ -52,6 +58,8 @@ export function parseSettings(raw: unknown): Settings {
   const weightsIn = (input.weights ?? {}) as Record<string, unknown>;
   const penaltiesIn = (input.penalties ?? {}) as Record<string, unknown>;
   const unitsIn = (input.units ?? {}) as Record<string, unknown>;
+  const alertsIn = (input.alerts ?? {}) as Record<string, unknown>;
+  const threshold = alertsIn.thresholdCm;
 
   const weights = { ...DEFAULT_SETTINGS.weights };
   for (const key of Object.keys(weights) as (keyof Settings['weights'])[]) {
@@ -70,6 +78,15 @@ export function parseSettings(raw: unknown): Settings {
     units: {
       temperature: pick(unitsIn.temperature, ['celsius', 'fahrenheit'], 'celsius'),
       wind: pick(unitsIn.wind, ['kmh', 'ms'], 'kmh'),
+    },
+    alerts: {
+      enabled: alertsIn.enabled === true,
+      thresholdCm:
+        typeof threshold === 'number' && Number.isFinite(threshold)
+          ? Math.round(
+              Math.min(ALERT_THRESHOLD_RANGE.max, Math.max(ALERT_THRESHOLD_RANGE.min, threshold)),
+            )
+          : DEFAULT_SETTINGS.alerts.thresholdCm,
     },
   };
 }

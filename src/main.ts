@@ -3,7 +3,13 @@ import './style.css';
 import { Capacitor } from '@capacitor/core';
 import { registerSW } from 'virtual:pwa-register';
 import stationsData from './data/stations.json';
+import { findPowderAlerts, type PowderAlert } from './lib/alerts';
 import { loadForecast, type ForecastResult } from './lib/forecast';
+import {
+  notificationsSupported,
+  requestNotificationPermission,
+  syncPowderNotifications,
+} from './lib/notifications';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
@@ -12,11 +18,11 @@ import {
   toScoreConfig,
   type Settings,
 } from './lib/settings';
-import { buildSummaries } from './lib/summary';
+import { buildSummaries, type StationSummary } from './lib/summary';
 import type { Station } from './lib/types';
 import { mountCompareCharts, renderCompare, type AltitudeChoice } from './ui/compareView';
 import { todayInParis } from './ui/format';
-import { renderSettings, totalText } from './ui/settingsView';
+import { renderSettings, sliderText, totalText } from './ui/settingsView';
 import { renderToday } from './ui/todayView';
 import { renderWeek } from './ui/weekView';
 
@@ -63,6 +69,30 @@ function renderStatus(result: ForecastResult): string {
   return parts.join('');
 }
 
+/** Scores des stations affichées (null tant qu'aucune prévision n'est chargée). */
+function visibleSummaries(): StationSummary[] | null {
+  const bundle = state.result?.bundle;
+  if (!bundle) return null;
+  const { settings } = state;
+  // Toutes les stations sont calculées (couleurs fixes), puis on retire celles masquées.
+  return buildSummaries(stations, bundle, todayInParis(), toScoreConfig(settings)).filter(
+    (s) => !settings.hiddenStations.includes(s.station.id),
+  );
+}
+
+/** Alertes poudreuse du moment (vide si elles sont désactivées). */
+function currentAlerts(summaries: StationSummary[]): PowderAlert[] {
+  const { enabled, thresholdCm } = state.settings.alerts;
+  return enabled ? findPowderAlerts(summaries, thresholdCm) : [];
+}
+
+/** Met à jour les notifications programmées (APK) selon les prévisions et les réglages. */
+function syncNotifications(): void {
+  const summaries = visibleSummaries();
+  if (!summaries) return;
+  syncPowderNotifications(currentAlerts(summaries), state.settings.alerts.enabled);
+}
+
 /** Affiche l'écran courant à partir des données déjà chargées (sans rappeler l'API). */
 function renderView(): void {
   const content = document.querySelector<HTMLElement>('#content')!;
@@ -80,17 +110,13 @@ function renderView(): void {
     return;
   }
 
-  const bundle = state.result?.bundle;
-  if (!bundle) {
+  const summaries = visibleSummaries();
+  if (!summaries) {
     content.innerHTML = '';
     return;
   }
   const { settings } = state;
   const today = todayInParis();
-  // Toutes les stations sont calculées (couleurs fixes), puis on retire celles masquées.
-  const summaries = buildSummaries(stations, bundle, today, toScoreConfig(settings)).filter(
-    (s) => !settings.hiddenStations.includes(s.station.id),
-  );
 
   if (hash === '#semaine') {
     content.innerHTML = renderWeek(summaries);
@@ -98,7 +124,10 @@ function renderView(): void {
     content.innerHTML = renderCompare(state.altitude, settings.units);
     state.cleanup = mountCompareCharts(summaries, state.altitude, settings.units);
   } else {
-    content.innerHTML = renderToday(summaries, today, settings.units);
+    const powder = settings.alerts.enabled
+      ? { alerts: currentAlerts(summaries), thresholdCm: settings.alerts.thresholdCm }
+      : null;
+    content.innerHTML = renderToday(summaries, today, settings.units, powder);
   }
 }
 
@@ -111,6 +140,7 @@ async function refresh(force: boolean): Promise<void> {
   state.result = await loadForecast(stations, { force });
   status.innerHTML = renderStatus(state.result);
   renderView();
+  syncNotifications();
   button.disabled = false;
 }
 
@@ -141,6 +171,14 @@ function onSettingsInput(input: HTMLInputElement): void {
     }
     hint.textContent = '';
     updateSettings({ ...current, hiddenStations: hidden });
+    syncNotifications();
+    return;
+  }
+
+  if (input.name === 'alerts.enabled') {
+    updateSettings({ ...current, alerts: { ...current.alerts, enabled: input.checked } });
+    syncNotifications();
+    if (input.checked && notificationsSupported()) askNotificationPermission(form);
     return;
   }
 
@@ -148,12 +186,28 @@ function onSettingsInput(input: HTMLInputElement): void {
   if (group === 'weights' || group === 'penalties') {
     const value = Number(input.value);
     updateSettings({ ...current, [group]: { ...current[group], [key]: value } });
-    const output = input.parentElement!.querySelector('output')!;
-    output.textContent = `${group === 'penalties' ? '−' : ''}${value}`;
+    input.parentElement!.querySelector('output')!.textContent = sliderText(input.name, value);
     form.querySelector('#weights-total')!.textContent = totalText(state.settings);
   } else if (group === 'units') {
     updateSettings({ ...current, units: { ...current.units, [key]: input.value } });
+  } else if (input.name === 'alerts.thresholdCm') {
+    const value = Number(input.value);
+    updateSettings({ ...current, alerts: { ...current.alerts, thresholdCm: value } });
+    input.parentElement!.querySelector('output')!.textContent = sliderText(input.name, value);
+    syncNotifications();
   }
+}
+
+/** Demande l'autorisation des notifications ; explique quoi faire si elle est refusée. */
+async function askNotificationPermission(form: HTMLFormElement): Promise<void> {
+  const granted = await requestNotificationPermission();
+  const hint = form.querySelector('#alerts-hint');
+  if (hint) {
+    hint.textContent = granted
+      ? 'Notifications autorisées.'
+      : 'Notifications refusées : l’alerte s’affichera seulement dans l’écran Aujourd’hui. Pour les autoriser : Paramètres Android → Applications → Ubaye Ski → Notifications.';
+  }
+  if (granted) syncNotifications();
 }
 
 /**

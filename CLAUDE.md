@@ -154,3 +154,4 @@ Après chaque phase : tests, commit, push, résumé.
 - [x] Phase 5 — GitHub Pages (dépôt passé en public, workflow `deploy.yml` tests+lint+build+deploy, en ligne sur https://skygame-design.github.io/ubaye-ski/ : vraies données, installable, hors-ligne vérifiés)
 - [x] Phase 6 — APK Android (Capacitor 8, `fr.ubayeski.app`, workflow `android.yml` Java 21, Release `apk-latest` au lien fixe, clé de debug fixe vérifiée dans l'APK ; test sur tablette à confirmer)
 - [x] Phase 7 — Finitions (écran Réglages : poids, pénalités, stations, unités °C/°F km/h–m/s, enregistrés localement ; icône et écran de démarrage APK ; README complet ; issues #1 à #5 pour les évolutions ; 53 tests)
+- [x] Après la Phase 7 — APK : mises à jour visibles dès le 1er lancement (service worker supprimé dans l'APK) ; carte « À propos » (version, © 2026 Skygame) ; alertes poudreuse (Réglages : activation + seuil 5–60 cm, bandeau Aujourd'hui, notifications Android la veille à 18 h) ; 63 tests

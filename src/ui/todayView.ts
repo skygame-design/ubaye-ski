@@ -1,4 +1,5 @@
 // Écran « Aujourd'hui » : score de chaque station, résumé météo, meilleure option du jour.
+import { spotText, type PowderAlert } from '../lib/alerts';
 import type { ScoreDetail } from '../lib/score';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
 import {
@@ -56,7 +57,28 @@ function renderLevel({ level, day, score }: LevelDay, units: Units): string {
     </div>`;
 }
 
-export function renderToday(summaries: StationSummary[], today: string, units: Units): string {
+/** Bandeau des alertes poudreuse (jours à venir où la chute atteint le seuil choisi). */
+function renderPowderBanner(alerts: PowderAlert[], thresholdCm: number): string {
+  if (alerts.length === 0) return '';
+  const items = alerts
+    .map(
+      (alert) =>
+        `<li><strong>${formatLongDay(alert.date)}</strong> : ${alert.spots.slice(0, 3).map(spotText).join(' · ')}</li>`,
+    )
+    .join('');
+  return `
+    <section class="powder-banner" role="status">
+      <p class="powder-title">❄️ Poudreuse annoncée (${thresholdCm} cm ou plus)</p>
+      <ul>${items}</ul>
+    </section>`;
+}
+
+export function renderToday(
+  summaries: StationSummary[],
+  today: string,
+  units: Units,
+  powder: { alerts: PowderAlert[]; thresholdCm: number } | null = null,
+): string {
   const best = bestOptionOn(summaries, today);
   const hero = best
     ? `
@@ -89,6 +111,7 @@ export function renderToday(summaries: StationSummary[], today: string, units: U
 
   return `
     <h2 class="view-title">${formatLongDay(today)}</h2>
+    ${powder ? renderPowderBanner(powder.alerts, powder.thresholdCm) : ''}
     ${hero}
     <div class="cards">${cards}</div>`;
 }

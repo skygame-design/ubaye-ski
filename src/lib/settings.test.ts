@@ -39,6 +39,19 @@ describe('parseSettings', () => {
     expect(settings.hiddenStations).toEqual(['barcelonnette']);
     expect(settings.units).toEqual({ temperature: 'fahrenheit', wind: 'kmh' });
   });
+
+  it('alertes poudreuse : désactivées par défaut, seuil borné', () => {
+    expect(DEFAULT_SETTINGS.alerts).toEqual({ enabled: false, thresholdCm: 20 });
+    expect(parseSettings({ alerts: { enabled: true, thresholdCm: 35 } }).alerts).toEqual({
+      enabled: true,
+      thresholdCm: 35,
+    });
+    expect(parseSettings({ alerts: { enabled: 'oui', thresholdCm: 500 } }).alerts).toEqual({
+      enabled: false,
+      thresholdCm: 60,
+    });
+    expect(parseSettings({ alerts: { thresholdCm: 1 } }).alerts.thresholdCm).toBe(5);
+  });
 });
 
 describe('enregistrement', () => {

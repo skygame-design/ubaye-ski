@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import {
+  findPowderAlerts,
+  notificationId,
+  notificationText,
+  planNotifications,
+  type PowderAlert,
+} from './alerts';
+import type { StationSummary } from './summary';
+import type { DayForecast } from './types';
+
+function forecast(date: string, snowfall: number | null): DayForecast {
+  return {
+    date,
+    weatherCode: 73,
+    snowfall,
+    precipitation: 0,
+    rain: 0,
+    tempMin: -8,
+    tempMax: -3,
+    windMax: 10,
+    gustMax: 20,
+    sunshineHours: 2,
+    snowDepth: 100,
+    cloudCover: 80,
+    visibilityMin: 5000,
+    freezingLevelMax: 1000,
+  };
+}
+
+/** Station fictive : neige fraîche par jour pour le bas et le haut du domaine. */
+function station(name: string, low: (number | null)[], high: (number | null)[]): StationSummary {
+  const dates = ['2027-03-01', '2027-03-02', '2027-03-03'];
+  const level = (id: string, label: string) => ({ id, label, elevation: 2000 });
+  return {
+    station: { id: name, name, latitude: 44, longitude: 6, levels: [] },
+    colorIndex: 0,
+    days: dates.map((date, i) => ({
+      date,
+      score: 50,
+      levels: [
+        { level: level('low', 'Bas'), day: forecast(date, low[i]), score: null as never },
+        { level: level('high', 'Haut'), day: forecast(date, high[i]), score: null as never },
+      ],
+    })),
+  };
+}
+
+const summaries = [
+  station('Pra Loup', [5, 18, 0], [8, 32, 0]),
+  station('Le Sauze', [0, 25, null], [0, 28, 21]),
+];
+
+describe('findPowderAlerts', () => {
+  it('repère les jours où la chute atteint le seuil, endroits triés', () => {
+    const alerts = findPowderAlerts(summaries, 20);
+    expect(alerts.map((a) => a.date)).toEqual(['2027-03-02', '2027-03-03']);
+    expect(alerts[0].spots.map((s) => `${s.stationName} ${s.levelLabel} ${s.snowfall}`)).toEqual([
+      'Pra Loup Haut 32',
+      'Le Sauze Haut 28',
+      'Le Sauze Bas 25',
+    ]);
+  });
+
+  it('dépend du seuil choisi', () => {
+    expect(findPowderAlerts(summaries, 40)).toEqual([]);
+    expect(findPowderAlerts(summaries, 5).map((a) => a.date)).toEqual([
+      '2027-03-01',
+      '2027-03-02',
+      '2027-03-03',
+    ]);
+  });
+});
+
+describe('textes des notifications', () => {
+  it('titre avec la date, et au plus 3 endroits', () => {
+    const [alert] = findPowderAlerts(summaries, 20);
+    const text = notificationText(alert);
+    expect(text.title).toBe('❄️ Poudreuse annoncée mardi 2 mars');
+    expect(text.body).toBe(
+      'Pra Loup (Haut) : 32 cm · Le Sauze (Haut) : 28 cm · Le Sauze (Bas) : 25 cm',
+    );
+    expect(notificationId('2027-03-02')).toBe(20270302);
+  });
+});
+
+describe('planNotifications', () => {
+  const alert = (date: string): PowderAlert => ({
+    date,
+    spots: [{ stationName: 'Pra Loup', levelLabel: 'Haut', snowfall: 30 }],
+  });
+  const now = new Date('2027-02-27T10:00:00');
+
+  it('programme la veille à 18 h', () => {
+    const { toSchedule, planned } = planNotifications([alert('2027-03-02')], {}, now);
+    expect(toSchedule).toHaveLength(1);
+    expect(toSchedule[0].at.getTime()).toBe(new Date('2027-03-01T18:00:00').getTime());
+    expect(planned['2027-03-02']).toBe(toSchedule[0].at.toISOString());
+  });
+
+  it('prévient tout de suite si 18 h la veille est déjà passé', () => {
+    const { toSchedule } = planNotifications([alert('2027-02-27')], {}, now);
+    expect(toSchedule[0].at.getTime()).toBe(now.getTime() + 5000);
+  });
+
+  it('ne renvoie jamais une notification déjà partie', () => {
+    const planned = { '2027-02-28': '2027-02-27T09:00:00.000Z' };
+    const result = planNotifications([alert('2027-02-28')], planned, now);
+    expect(result.toSchedule).toEqual([]);
+    expect(result.planned).toEqual(planned);
+  });
+
+  it('reprogramme une notification à venir (prévision mise à jour)', () => {
+    const planned = { '2027-03-02': new Date('2027-03-01T18:00:00').toISOString() };
+    const result = planNotifications([alert('2027-03-02')], planned, now);
+    expect(result.toSchedule.map((n) => n.id)).toEqual([20270302]);
+  });
+
+  it('annule une notification à venir dont l’alerte a disparu', () => {
+    const planned = { '2027-03-02': new Date('2027-03-01T18:00:00').toISOString() };
+    const result = planNotifications([], planned, now);
+    expect(result.toCancel).toEqual([20270302]);
+    expect(result.planned).toEqual({});
+  });
+
+  it('oublie les notifications parties depuis plus d’une semaine', () => {
+    const planned = { '2027-02-01': '2027-01-31T17:00:00.000Z' };
+    expect(planNotifications([], planned, now).planned).toEqual({});
+  });
+});

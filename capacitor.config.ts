@@ -7,6 +7,13 @@ const config: CapacitorConfig = {
   appName: 'Ubaye Ski',
   // Dossier produit par « npm run build ».
   webDir: 'dist',
+  plugins: {
+    // Alertes poudreuse : petite icône (flocon) et couleur des notifications.
+    LocalNotifications: {
+      smallIcon: 'ic_stat_snow',
+      iconColor: '#0B3D5C',
+    },
+  },
 };
 
 export default config;

@@ -1,6 +1,7 @@
-// Écran « Réglages » : poids du score, stations affichées, unités.
+// Écran « Réglages » : stations affichées, alertes poudreuse, poids du score, unités.
 // Chaque modification est enregistrée immédiatement (voir main.ts).
-import { maxScore, POINTS_RANGE, type Settings } from '../lib/settings';
+import { notificationsSupported } from '../lib/notifications';
+import { ALERT_THRESHOLD_RANGE, maxScore, POINTS_RANGE, type Settings } from '../lib/settings';
 import type { Station } from '../lib/types';
 
 /** Libellés des critères, dans l'ordre d'affichage. */
@@ -18,15 +19,49 @@ const PENALTY_LABELS: [keyof Settings['penalties'], string][] = [
   ['strongWind', 'Vent fort (remontées fermées)'],
 ];
 
-/** Curseur de 0 à 50 points ; `name` indique le réglage modifié (ex. « weights.freshSnow »). */
-function slider(name: string, label: string, value: number, prefix = ''): string {
+/** Texte affiché à côté d'un curseur (« −40 », « 20 cm »…). */
+export function sliderText(name: string, value: number): string {
+  if (name.startsWith('penalties.')) return `−${value}`;
+  if (name === 'alerts.thresholdCm') return `${value} cm`;
+  return `${value}`;
+}
+
+/**
+ * Curseur ; `name` indique le réglage modifié (ex. « weights.freshSnow »).
+ * Par défaut de 0 à 50 points.
+ */
+function slider(
+  name: string,
+  label: string,
+  value: number,
+  range: { min: number; max: number; step?: number } = POINTS_RANGE,
+): string {
   return `
     <label class="slider">
       <span class="slider-label">${label}</span>
-      <input type="range" name="${name}" min="${POINTS_RANGE.min}" max="${POINTS_RANGE.max}"
-             step="1" value="${value}" />
-      <output for="${name}">${prefix}${value}</output>
+      <input type="range" name="${name}" min="${range.min}" max="${range.max}"
+             step="${range.step ?? 1}" value="${value}" />
+      <output for="${name}">${sliderText(name, value)}</output>
     </label>`;
+}
+
+/** Section « Alertes poudreuse » : interrupteur et seuil. */
+function renderAlerts(settings: Settings): string {
+  const { enabled, thresholdCm } = settings.alerts;
+  const how = notificationsSupported()
+    ? 'Une notification est envoyée la veille à 18 h. Les prévisions sont mises à jour à chaque ouverture de l’appli : ouvrez-la de temps en temps pour que les alertes restent à jour.'
+    : 'Sur le site web, l’alerte s’affiche dans l’écran Aujourd’hui. Les notifications sont disponibles dans l’appli Android (APK).';
+  return `
+      <fieldset>
+        <legend>Alertes poudreuse</legend>
+        <label class="choice">
+          <input type="checkbox" name="alerts.enabled" ${enabled ? 'checked' : ''} />
+          Me prévenir quand une chute de neige est annoncée
+        </label>
+        ${slider('alerts.thresholdCm', 'À partir de (neige fraîche sur la journée)', thresholdCm, ALERT_THRESHOLD_RANGE)}
+        <p class="meta" id="alerts-hint" role="status"></p>
+        <p class="meta">${how}</p>
+      </fieldset>`;
 }
 
 function radio(name: string, value: string, label: string, checked: boolean): string {
@@ -37,13 +72,22 @@ function radio(name: string, value: string, label: string, checked: boolean): st
     </label>`;
 }
 
-/** Version de l'appli : date de compilation et commit (utile pour vérifier une mise à jour). */
-function buildText(): string {
-  const date = new Date(__BUILD_INFO__.date).toLocaleString('fr-FR', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  });
-  return `Version du ${date} (${__BUILD_INFO__.commit})`;
+/** Texte de version : « Version 1.0.N » dans l'APK, « Version web » sur le site. */
+export function versionText(build: typeof __BUILD_INFO__): string {
+  const date = new Date(build.date).toLocaleDateString('fr-FR');
+  const name = build.version ? `Version ${build.version}` : 'Version web';
+  return `${name} · ${date} · ${build.commit}`;
+}
+
+/** Carte « À propos » : nom, description, version et copyright (comme l'appli CAA). */
+function renderAbout(): string {
+  return `
+    <section class="about" aria-label="À propos">
+      <p class="about-name">Ubaye Ski</p>
+      <p>Neige et météo pour skier dans l’Ubaye</p>
+      <p class="about-version">${versionText(__BUILD_INFO__)}</p>
+      <p class="about-copyright">© 2026 Skygame</p>
+    </section>`;
 }
 
 /** Texte sous les poids : score maximal possible avec les poids choisis. */
@@ -75,6 +119,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
         ${stationBoxes}
         <p class="meta" id="stations-hint"></p>
       </fieldset>
+${renderAlerts(settings)}
 
       <fieldset>
         <legend>Poids du score (points)</legend>
@@ -84,7 +129,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
 
       <fieldset>
         <legend>Pénalités (points retirés au maximum)</legend>
-        ${PENALTY_LABELS.map(([key, label]) => slider(`penalties.${key}`, label, settings.penalties[key], '−')).join('')}
+        ${PENALTY_LABELS.map(([key, label]) => slider(`penalties.${key}`, label, settings.penalties[key])).join('')}
       </fieldset>
 
       <fieldset>
@@ -101,6 +146,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
 
       <button type="button" id="settings-reset">Rétablir les réglages par défaut</button>
       <p class="meta">Les réglages sont enregistrés sur cet appareil et appliqués à tous les écrans.</p>
-      <p class="meta">${buildText()}</p>
-    </form>`;
+
+    </form>
+    ${renderAbout()}`;
 }
