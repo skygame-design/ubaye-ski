@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SCORE_CONFIG } from '../config/scoreConfig';
+import type { KeyValueStorage } from './cache';
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  maxScore,
+  parseSettings,
+  saveSettings,
+  toScoreConfig,
+} from './settings';
+
+function memoryStorage(): KeyValueStorage {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => void data.set(key, value),
+  };
+}
+
+describe('parseSettings', () => {
+  it('donne les réglages par défaut si rien n’est enregistré', () => {
+    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings('n’importe quoi')).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('garde les valeurs valides et corrige les autres', () => {
+    const settings = parseSettings({
+      weights: { freshSnow: 40, snowDepth: 'beaucoup', wind: 999, sunshine: -5 },
+      penalties: { rain: 12.6 },
+      hiddenStations: ['barcelonnette', 42],
+      units: { temperature: 'fahrenheit', wind: 'nœuds' },
+    });
+    expect(settings.weights.freshSnow).toBe(40);
+    expect(settings.weights.snowDepth).toBe(DEFAULT_SETTINGS.weights.snowDepth);
+    expect(settings.weights.wind).toBe(50); // borné au maximum
+    expect(settings.weights.sunshine).toBe(0); // borné au minimum
+    expect(settings.penalties).toEqual({ rain: 13, strongWind: 30 });
+    expect(settings.hiddenStations).toEqual(['barcelonnette']);
+    expect(settings.units).toEqual({ temperature: 'fahrenheit', wind: 'kmh' });
+  });
+});
+
+describe('enregistrement', () => {
+  it('relit ce qui a été enregistré', () => {
+    const storage = memoryStorage();
+    const settings = { ...DEFAULT_SETTINGS, hiddenStations: ['le-sauze'] };
+    saveSettings(settings, storage);
+    expect(loadSettings(storage)).toEqual(settings);
+  });
+
+  it('survit à un contenu corrompu ou à un stockage bloqué', () => {
+    const corrupted: KeyValueStorage = { getItem: () => '{pas du json', setItem: () => {} };
+    expect(loadSettings(corrupted)).toEqual(DEFAULT_SETTINGS);
+    const blocked: KeyValueStorage = {
+      getItem: () => {
+        throw new Error('bloqué');
+      },
+      setItem: () => {
+        throw new Error('bloqué');
+      },
+    };
+    expect(loadSettings(blocked)).toEqual(DEFAULT_SETTINGS);
+    expect(() => saveSettings(DEFAULT_SETTINGS, blocked)).not.toThrow();
+  });
+});
+
+describe('toScoreConfig', () => {
+  it('par défaut, redonne la configuration d’origine', () => {
+    expect(toScoreConfig(DEFAULT_SETTINGS)).toEqual(DEFAULT_SCORE_CONFIG);
+  });
+
+  it('applique les poids et pénalités choisis sans toucher aux seuils', () => {
+    const config = toScoreConfig({
+      ...DEFAULT_SETTINGS,
+      weights: { ...DEFAULT_SETTINGS.weights, freshSnow: 50 },
+      penalties: { rain: 10, strongWind: 0 },
+    });
+    expect(config.weights.freshSnow).toBe(50);
+    expect(config.penalties.rain).toEqual({ maxPoints: 10, fullAtMm: 10 });
+    expect(config.penalties.strongWind.maxPoints).toBe(0);
+    expect(config.temperature).toEqual(DEFAULT_SCORE_CONFIG.temperature);
+  });
+
+  it('calcule le score maximal possible', () => {
+    expect(maxScore(DEFAULT_SETTINGS)).toBe(100);
+  });
+});

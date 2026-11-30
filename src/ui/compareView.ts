@@ -2,7 +2,8 @@
 import Chart from 'chart.js/auto';
 import type { ChartConfiguration, ChartDataset } from 'chart.js';
 import type { LevelDay, StationSummary } from '../lib/summary';
-import { formatDay } from './format';
+import { convertTemperature, convertWind, temperatureSymbol, windSymbol } from '../lib/units';
+import { formatDay, type Units } from './format';
 
 /** Altitude comparée : le bas ou le haut du domaine de chaque station. */
 export type AltitudeChoice = 'low' | 'high';
@@ -17,45 +18,71 @@ function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-/** Description des graphiques : titre, unité et valeur à tracer pour chaque jour. */
-const CHARTS: {
+/** Description d'un graphique : titre, unité et valeur à tracer pour chaque jour. */
+interface ChartSpec {
   id: string;
   title: string;
   unit: string;
   type: 'line' | 'bar';
   value: (l: LevelDay) => number | [number, number] | null;
-}[] = [
-  {
-    id: 'score',
-    title: 'Score de la journée',
-    unit: '/100',
-    type: 'line',
-    value: (l) => l.score.score,
-  },
-  { id: 'snowfall', title: 'Neige fraîche', unit: 'cm', type: 'bar', value: (l) => l.day.snowfall },
-  { id: 'depth', title: 'Neige au sol', unit: 'cm', type: 'line', value: (l) => l.day.snowDepth },
-  {
-    id: 'temp',
-    title: 'Températures (min → max)',
-    unit: '°C',
-    type: 'bar',
-    // Barre « flottante » : de la température minimale à la maximale.
-    value: (l) =>
-      l.day.tempMin === null || l.day.tempMax === null ? null : [l.day.tempMin, l.day.tempMax],
-  },
-  { id: 'gusts', title: 'Rafales', unit: 'km/h', type: 'line', value: (l) => l.day.gustMax },
-];
+}
 
-export function renderCompare(choice: AltitudeChoice): string {
+/** Arrondi à 0,1 près (pour des infobulles lisibles après conversion d'unité). */
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
+/** Les graphiques, dans les unités choisies. */
+function chartSpecs(units: Units): ChartSpec[] {
+  const temp = (c: number) => round1(convertTemperature(c, units.temperature));
+  return [
+    {
+      id: 'score',
+      title: 'Score de la journée',
+      unit: '/100',
+      type: 'line',
+      value: (l) => l.score.score,
+    },
+    {
+      id: 'snowfall',
+      title: 'Neige fraîche',
+      unit: 'cm',
+      type: 'bar',
+      value: (l) => l.day.snowfall,
+    },
+    { id: 'depth', title: 'Neige au sol', unit: 'cm', type: 'line', value: (l) => l.day.snowDepth },
+    {
+      id: 'temp',
+      title: 'Températures (min → max)',
+      unit: temperatureSymbol(units.temperature),
+      type: 'bar',
+      // Barre « flottante » : de la température minimale à la maximale.
+      value: (l) =>
+        l.day.tempMin === null || l.day.tempMax === null
+          ? null
+          : [temp(l.day.tempMin), temp(l.day.tempMax)],
+    },
+    {
+      id: 'gusts',
+      title: 'Rafales',
+      unit: windSymbol(units.wind),
+      type: 'line',
+      value: (l) =>
+        l.day.gustMax === null ? null : round1(convertWind(l.day.gustMax, units.wind)),
+    },
+  ];
+}
+
+export function renderCompare(choice: AltitudeChoice, units: Units): string {
   const option = (value: AltitudeChoice, label: string) =>
     `<button type="button" data-altitude="${value}" aria-pressed="${choice === value}">${label}</button>`;
-  const charts = CHARTS.map(
-    (c) => `
+  const charts = chartSpecs(units)
+    .map(
+      (c) => `
       <figure class="chart-card">
         <figcaption>${c.title} <span class="meta">(${c.unit})</span></figcaption>
         <div class="chart-box"><canvas id="chart-${c.id}" role="img" aria-label="${c.title}"></canvas></div>
       </figure>`,
-  ).join('');
+    )
+    .join('');
   return `
     <div class="view-head">
       <h2 class="view-title">Comparateur</h2>
@@ -74,15 +101,16 @@ export function renderCompare(choice: AltitudeChoice): string {
 export function mountCompareCharts(
   summaries: StationSummary[],
   choice: AltitudeChoice,
+  units: Units,
 ): () => void {
   const dates = summaries.find((s) => s.days.length > 0)?.days.map((d) => d.date) ?? [];
   const textColor = cssColor('--muted');
   const gridColor = cssColor('--grid');
   const surface = cssColor('--surface');
 
-  const charts = CHARTS.map((spec) => {
-    const datasets = summaries.map((summary, index) => {
-      const color = cssColor(`--series-${index + 1}`);
+  const charts = chartSpecs(units).map((spec) => {
+    const datasets = summaries.map((summary) => {
+      const color = cssColor(`--series-${summary.colorIndex + 1}`);
       const data = dates.map((date) => {
         const day = summary.days.find((d) => d.date === date);
         const level = day && pickLevel(day.levels, choice);

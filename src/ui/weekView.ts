@@ -17,7 +17,7 @@ export function renderWeek(summaries: StationSummary[]): string {
     .join('');
 
   const rows = summaries
-    .map((summary, index) => {
+    .map((summary) => {
       const bestDay = bestDayOf(summary);
       const cells = dates
         .map((date) => {
@@ -44,7 +44,7 @@ export function renderWeek(summaries: StationSummary[]): string {
         })
         .join('');
       return `
-        <tr class="station-${index + 1}">
+        <tr class="station-${summary.colorIndex + 1}">
           <th scope="row"><span class="swatch" aria-hidden="true"></span>${summary.station.name}</th>
           ${cells}
         </tr>`;

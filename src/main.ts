@@ -2,10 +2,19 @@
 import './style.css';
 import stationsData from './data/stations.json';
 import { loadForecast, type ForecastResult } from './lib/forecast';
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  parseSettings,
+  saveSettings,
+  toScoreConfig,
+  type Settings,
+} from './lib/settings';
 import { buildSummaries } from './lib/summary';
 import type { Station } from './lib/types';
 import { mountCompareCharts, renderCompare, type AltitudeChoice } from './ui/compareView';
 import { todayInParis } from './ui/format';
+import { renderSettings, totalText } from './ui/settingsView';
 import { renderToday } from './ui/todayView';
 import { renderWeek } from './ui/weekView';
 
@@ -16,15 +25,17 @@ const VIEWS = [
   { hash: '#aujourdhui', label: 'Aujourd’hui' },
   { hash: '#semaine', label: 'Semaine' },
   { hash: '#comparateur', label: 'Comparateur' },
+  { hash: '#reglages', label: 'Réglages' },
 ] as const;
 
 /** État de l'application (tout ce qui peut changer pendant l'utilisation). */
 const state: {
   result: ForecastResult | null;
+  settings: Settings;
   altitude: AltitudeChoice;
   /** Nettoyage de l'écran précédent (destruction des graphiques). */
   cleanup: (() => void) | null;
-} = { result: null, altitude: 'high', cleanup: null };
+} = { result: null, settings: loadSettings(localStorage), altitude: 'high', cleanup: null };
 
 function currentHash(): string {
   return VIEWS.some((v) => v.hash === location.hash) ? location.hash : VIEWS[0].hash;
@@ -61,21 +72,31 @@ function renderView(): void {
   state.cleanup?.();
   state.cleanup = null;
 
+  // Les réglages s'affichent même sans données météo.
+  if (hash === '#reglages') {
+    content.innerHTML = renderSettings(state.settings, stations);
+    return;
+  }
+
   const bundle = state.result?.bundle;
   if (!bundle) {
     content.innerHTML = '';
     return;
   }
+  const { settings } = state;
   const today = todayInParis();
-  const summaries = buildSummaries(stations, bundle, today);
+  // Toutes les stations sont calculées (couleurs fixes), puis on retire celles masquées.
+  const summaries = buildSummaries(stations, bundle, today, toScoreConfig(settings)).filter(
+    (s) => !settings.hiddenStations.includes(s.station.id),
+  );
 
   if (hash === '#semaine') {
     content.innerHTML = renderWeek(summaries);
   } else if (hash === '#comparateur') {
-    content.innerHTML = renderCompare(state.altitude);
-    state.cleanup = mountCompareCharts(summaries, state.altitude);
+    content.innerHTML = renderCompare(state.altitude, settings.units);
+    state.cleanup = mountCompareCharts(summaries, state.altitude, settings.units);
   } else {
-    content.innerHTML = renderToday(summaries, today);
+    content.innerHTML = renderToday(summaries, today, settings.units);
   }
 }
 
@@ -89,6 +110,48 @@ async function refresh(force: boolean): Promise<void> {
   status.innerHTML = renderStatus(state.result);
   renderView();
   button.disabled = false;
+}
+
+/** Enregistre de nouveaux réglages (validés au passage). */
+function updateSettings(next: Settings): void {
+  state.settings = parseSettings(next);
+  saveSettings(state.settings, localStorage);
+}
+
+/** Réagit à une modification dans le formulaire des réglages. */
+function onSettingsInput(input: HTMLInputElement): void {
+  const form = input.form!;
+  const current = state.settings;
+
+  if (input.name === 'station') {
+    const hidden = stations
+      .map((s) => s.id)
+      .filter(
+        (id) =>
+          !form.querySelector<HTMLInputElement>(`input[name="station"][value="${id}"]`)!.checked,
+      );
+    const hint = form.querySelector('#stations-hint')!;
+    if (hidden.length === stations.length) {
+      // Au moins une station doit rester affichée.
+      input.checked = true;
+      hint.textContent = 'Gardez au moins une station affichée.';
+      return;
+    }
+    hint.textContent = '';
+    updateSettings({ ...current, hiddenStations: hidden });
+    return;
+  }
+
+  const [group, key] = input.name.split('.');
+  if (group === 'weights' || group === 'penalties') {
+    const value = Number(input.value);
+    updateSettings({ ...current, [group]: { ...current[group], [key]: value } });
+    const output = input.parentElement!.querySelector('output')!;
+    output.textContent = `${group === 'penalties' ? '−' : ''}${value}`;
+    form.querySelector('#weights-total')!.textContent = totalText(state.settings);
+  } else if (group === 'units') {
+    updateSettings({ ...current, units: { ...current.units, [key]: input.value } });
+  }
 }
 
 function main(): void {
@@ -108,12 +171,25 @@ function main(): void {
   document.querySelector('#refresh')!.addEventListener('click', () => refresh(true));
   window.addEventListener('hashchange', renderView);
 
-  // Choix de l'altitude dans le comparateur (boutons créés dynamiquement).
-  document.querySelector('#content')!.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-altitude]');
-    if (!button) return;
-    state.altitude = button.dataset.altitude as AltitudeChoice;
-    renderView();
+  const content = document.querySelector<HTMLElement>('#content')!;
+
+  // Boutons créés dynamiquement : altitude du comparateur, remise à zéro des réglages.
+  content.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    const altitudeButton = target.closest<HTMLButtonElement>('[data-altitude]');
+    if (altitudeButton) {
+      state.altitude = altitudeButton.dataset.altitude as AltitudeChoice;
+      renderView();
+    } else if (target.closest('#settings-reset')) {
+      updateSettings(structuredClone(DEFAULT_SETTINGS));
+      renderView();
+    }
+  });
+
+  // Curseurs, cases à cocher et boutons radio des réglages.
+  content.addEventListener('input', (event) => {
+    const input = event.target as HTMLInputElement;
+    if (input.form?.id === 'settings-form') onSettingsInput(input);
   });
 
   // Les couleurs des graphiques dépendent du thème : on redessine s'il change.

@@ -1,21 +1,38 @@
 // Écran « Aujourd'hui » : score de chaque station, résumé météo, meilleure option du jour.
 import type { ScoreDetail } from '../lib/score';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
-import { formatLongDay, scoreClass, scoreLabel, show, weatherInfo } from './format';
+import {
+  formatLongDay,
+  scoreClass,
+  scoreLabel,
+  show,
+  showTemperature,
+  showWind,
+  weatherInfo,
+  type Units,
+} from './format';
 
 function scoreBadge(score: number, size: 'large' | 'small' = 'small'): string {
   return `<span class="score-badge ${size} ${scoreClass(score)}" title="${scoreLabel(score)}">${score}</span>`;
 }
 
-function renderDetailRow(detail: ScoreDetail): string {
+/** Valeur d'un critère, convertie si c'est une température ou un vent. */
+function detailValue(detail: ScoreDetail, units: Units): string {
+  if (detail.missing) return 'donnée absente';
+  if (detail.unit === '°C') return showTemperature(detail.value, units);
+  if (detail.unit === 'km/h') return showWind(detail.value, units);
+  return show(detail.value, detail.unit, 1);
+}
+
+function renderDetailRow(detail: ScoreDetail, units: Units): string {
   const sign = detail.points > 0 ? '+' : '';
   const points = `${sign}${Math.round(detail.points * 10) / 10}`;
   const max = detail.points < 0 ? `−${detail.maxPoints}` : `${detail.maxPoints}`;
-  const value = detail.missing ? 'donnée absente' : show(detail.value, detail.unit, 1);
+  const value = detailValue(detail, units);
   return `<tr><td>${detail.label}</td><td>${value}</td><td class="num">${points} / ${max}</td></tr>`;
 }
 
-function renderLevel({ level, day, score }: LevelDay): string {
+function renderLevel({ level, day, score }: LevelDay, units: Units): string {
   const weather = weatherInfo(day.weatherCode);
   return `
     <div class="level">
@@ -25,21 +42,21 @@ function renderLevel({ level, day, score }: LevelDay): string {
       </div>
       <ul class="facts">
         <li title="${weather.label}"><span aria-hidden="true">${weather.icon}</span> ${weather.label}</li>
-        <li>🌡️ ${show(day.tempMin, '°C')} / ${show(day.tempMax, '°C')}</li>
+        <li>🌡️ ${showTemperature(day.tempMin, units)} / ${showTemperature(day.tempMax, units)}</li>
         <li>❄️ ${show(day.snowfall, 'cm', 1)} fraîche · ${show(day.snowDepth, 'cm')} au sol</li>
-        <li>💨 rafales ${show(day.gustMax, 'km/h')}</li>
+        <li>💨 rafales ${showWind(day.gustMax, units)}</li>
         <li>🔆 ${show(day.sunshineHours, 'h', 1)} de soleil</li>
       </ul>
       <details>
         <summary>Pourquoi ${score.score} ?</summary>
         <table class="details-table">
-          <tbody>${score.details.map(renderDetailRow).join('')}</tbody>
+          <tbody>${score.details.map((d) => renderDetailRow(d, units)).join('')}</tbody>
         </table>
       </details>
     </div>`;
 }
 
-export function renderToday(summaries: StationSummary[], today: string): string {
+export function renderToday(summaries: StationSummary[], today: string, units: Units): string {
   const best = bestOptionOn(summaries, today);
   const hero = best
     ? `
@@ -56,16 +73,16 @@ export function renderToday(summaries: StationSummary[], today: string): string 
     : '<p class="meta">Pas de prévision disponible pour aujourd’hui.</p>';
 
   const cards = summaries
-    .map(({ station, days }, index) => {
+    .map(({ station, colorIndex, days }) => {
       const stationDay = days.find((d) => d.date === today);
       if (!stationDay) return '';
       return `
-        <article class="card station-${index + 1}">
+        <article class="card station-${colorIndex + 1}">
           <header class="card-head">
             <h2><span class="swatch" aria-hidden="true"></span>${station.name}</h2>
             ${scoreBadge(stationDay.score, 'large')}
           </header>
-          ${stationDay.levels.map(renderLevel).join('')}
+          ${stationDay.levels.map((l) => renderLevel(l, units)).join('')}
         </article>`;
     })
     .join('');

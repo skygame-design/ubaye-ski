@@ -21,6 +21,8 @@ export interface StationDay {
 
 export interface StationSummary {
   station: Station;
+  /** Position de la station dans stations.json : fixe sa couleur, même si d'autres sont masquées. */
+  colorIndex: number;
   /** Les jours à partir d'aujourd'hui (la veille, utile au calcul, est retirée). */
   days: StationDay[];
 }
@@ -37,7 +39,7 @@ export function buildSummaries(
   today: string,
   config: ScoreConfig = DEFAULT_SCORE_CONFIG,
 ): StationSummary[] {
-  return stations.map((station) => {
+  return stations.map((station, colorIndex) => {
     // Pour chaque altitude : ses jours, chacun avec son score.
     const levelSeries = station.levels.flatMap((level) => {
       const forecast = bundle.forecasts.find(
@@ -56,7 +58,7 @@ export function buildSummaries(
       const mean = levels.reduce((sum, l) => sum + l.score.score, 0) / levels.length;
       return { date, score: Math.round(mean), levels };
     });
-    return { station, days };
+    return { station, colorIndex, days };
   });
 }
 

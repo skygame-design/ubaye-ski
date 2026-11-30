@@ -1,4 +1,9 @@
 // Petites fonctions de mise en forme partagées par les écrans.
+import type { Settings } from '../lib/settings';
+import { convertTemperature, convertWind, temperatureSymbol, windSymbol } from '../lib/units';
+
+/** Unités choisies dans les réglages. */
+export type Units = Settings['units'];
 
 /** Date du jour à Paris, au format AAAA-MM-JJ (comme les dates de l'API). */
 export function todayInParis(): string {
@@ -10,6 +15,18 @@ export function show(value: number | null, unit: string, decimals = 0): string {
   if (value === null) return '–';
   const factor = 10 ** decimals;
   return `${Math.round(value * factor) / factor}\u00a0${unit}`;
+}
+
+/** Température (donnée en °C) dans l'unité choisie. */
+export function showTemperature(celsius: number | null, units: Units): string {
+  if (celsius === null) return '–';
+  return show(convertTemperature(celsius, units.temperature), temperatureSymbol(units.temperature));
+}
+
+/** Vitesse du vent (donnée en km/h) dans l'unité choisie. */
+export function showWind(kmh: number | null, units: Units): string {
+  if (kmh === null) return '–';
+  return show(convertWind(kmh, units.wind), windSymbol(units.wind));
 }
 
 /** « sam. 27 févr. » */
