@@ -70,6 +70,30 @@ station et par altitude, expliqué critère par critère.
 - Le script réutilise le code de l'appli (`src/lib/api.ts`, `src/lib/history.ts`) : Node 22
   lit directement les fichiers TypeScript.
 
+### Bulletin d'avalanche et neige mesurée (Météo-France)
+
+- Bouton **⚠️ Bulletin avalanche** dans les cartes de Pra Loup et du Sauze (massif de l'Ubaye)
+  → écran `#avalanche/ubaye` : indice de risque (chiffre + libellé), titre du jour, hauteurs de
+  neige **mesurées**, épaisseur hors-piste nord/sud à 1500, 2000 et 2500 m, enneigement continu,
+  et bulletin complet (pages zoomables ; PDF d'origine sur le site web).
+- Une ligne « ⚠️ Avalanche » résume le risque dans chaque carte.
+- **Neige au sol recalée** (✓ MF) : le modèle Open-Meteo sous-estime fortement la neige en
+  montagne. Quand un bulletin a moins de 3 jours, la neige au sol est recalée sur l'épaisseur
+  Météo-France (altitude du point, versant dominant d'après les expositions IGN) ; l'évolution
+  prévue par le modèle (chutes, fonte) est conservée. Le score utilise cette valeur.
+- **Source** : données publiques Météo-France, **sans clé** (PDF du BERA). Le portail API
+  Météo-France demande une clé : interdit dans une appli publique (elle serait lisible par tous).
+- **Récupération** : `scripts/update-bra.mjs`, lancé par `deploy.yml` à chaque publication et
+  chaque jour vers 17 h 40 (Météo-France publie vers 16 h pour le lendemain). Résultat dans
+  `public/bra/ubaye/` (non enregistré dans le dépôt). Lecture du PDF : `src/lib/bra.ts` (testée
+  sur de vrais bulletins). Tester avec un bulletin passé : `BRA_DATE=20250320 node
+scripts/update-bra.mjs`.
+- **Saison** : environ mi-décembre à fin avril ; en dehors, l'appli affiche « pas de bulletin »
+  et garde le modèle seul.
+- Sources étudiées et écartées : Snowsat (pas d'API publique), RapidAPI « Ski Resorts and
+  Conditions » et Stormglass (clé obligatoire ; Stormglass = modèles météo, même limite
+  qu'Open-Meteo).
+
 ### Plans des pistes
 
 - Bouton **🗺️ Plan des pistes** dans les cartes de Pra Loup et du Sauze (écran Aujourd'hui) →

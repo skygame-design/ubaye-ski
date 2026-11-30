@@ -18,7 +18,12 @@ import {
   toScoreConfig,
   type Settings,
 } from './lib/settings';
+import type { BraSummary } from './lib/bra';
+import { loadBra } from './lib/braStore';
+import { correctSnowDepth, type Correction } from './lib/snowCorrection';
 import { buildSummaries, type StationSummary } from './lib/summary';
+import type { ForecastBundle } from './lib/types';
+import { renderAvalanche } from './ui/avalancheView';
 import type { Station } from './lib/types';
 import type { HistoryFile } from './lib/history';
 import { loadHistory } from './lib/historyStore';
@@ -58,7 +63,9 @@ const state: {
   /** Historique (null tant qu'il n'est pas chargé ; chargé à la première vue Mois ou Année). */
   history: HistoryFile[] | null;
   historyLoading: boolean;
-  /** Zoom du plan des pistes (largeur de l'image en %). */
+  /** Bulletins d'avalanche Météo-France par massif (null : inaccessible). */
+  bulletins: Record<string, BraSummary | null>;
+  /** Zoom du plan des pistes et du bulletin (largeur des images en %). */
   planZoom: number;
   /** Nettoyage de l'écran précédent (destruction des graphiques). */
   cleanup: (() => void) | null;
@@ -70,15 +77,31 @@ const state: {
   compareDay: null,
   history: null,
   historyLoading: false,
+  bulletins: {},
   planZoom: ZOOM_LEVELS[0],
   cleanup: null,
 };
 
 /** Préfixe de l'adresse des plans des pistes : #plan/pra-loup… */
 const PLAN_PREFIX = '#plan/';
+/** Préfixe de l'adresse des bulletins d'avalanche : #avalanche/ubaye… */
+const AVALANCHE_PREFIX = '#avalanche/';
+
+/** Massifs des bulletins d'avalanche, et leur nom affiché. */
+const MASSIF_NAMES: Record<string, string> = { ubaye: 'Ubaye' };
+const massifs = [...new Set(stations.map((s) => s.avalancheMassif).filter((m) => m !== undefined))];
+
+/** Charge les bulletins d'avalanche (site, ou copie locale), puis réaffiche l'écran. */
+async function loadBulletins(): Promise<void> {
+  for (const massif of massifs) state.bulletins[massif] = await loadBra(massif);
+  renderView();
+  syncNotifications();
+}
 
 function currentHash(): string {
-  if (location.hash.startsWith(PLAN_PREFIX)) return location.hash;
+  if (location.hash.startsWith(PLAN_PREFIX) || location.hash.startsWith(AVALANCHE_PREFIX)) {
+    return location.hash;
+  }
   return VIEWS.some((v) => v.hash === location.hash) ? location.hash : VIEWS[0].hash;
 }
 
@@ -103,8 +126,15 @@ function renderStatus(result: ForecastResult): string {
 }
 
 /** Scores des stations affichées (null tant qu'aucune prévision n'est chargée). */
-function visibleSummaries(): StationSummary[] | null {
+/** Prévisions avec la neige au sol recalée sur Météo-France (si un bulletin récent existe). */
+function correctedForecast(): { bundle: ForecastBundle; corrections: Correction[] } | null {
   const bundle = state.result?.bundle;
+  if (!bundle) return null;
+  return correctSnowDepth(bundle, stations, state.bulletins, todayInParis());
+}
+
+function visibleSummaries(): StationSummary[] | null {
+  const bundle = correctedForecast()?.bundle;
   if (!bundle) return null;
   const { settings } = state;
   // Toutes les stations sont calculées (couleurs fixes), puis on retire celles masquées.
@@ -139,7 +169,7 @@ async function ensureHistory(): Promise<void> {
 
 /** Comparateur : choisit les données selon la période, puis dessine les graphiques. */
 function renderComparator(content: HTMLElement, summaries: StationSummary[], today: string): void {
-  const bundle = state.result!.bundle!;
+  const bundle = correctedForecast()!.bundle;
   const { period, altitude } = state;
   const days = summaries.find((s) => s.days.length > 0)?.days.map((d) => d.date) ?? [];
   const day = state.compareDay && days.includes(state.compareDay) ? state.compareDay : days[0];
@@ -203,6 +233,19 @@ function renderView(): void {
     return;
   }
 
+  // Bulletin d'avalanche : affiché même sans prévisions météo.
+  if (hash.startsWith(AVALANCHE_PREFIX)) {
+    const massif = hash.slice(AVALANCHE_PREFIX.length);
+    content.innerHTML = renderAvalanche(
+      MASSIF_NAMES[massif] ?? massif,
+      state.bulletins[massif] ?? null,
+      stations.filter((s) => s.avalancheMassif === massif),
+      state.planZoom,
+      !notificationsSupported(),
+    );
+    return;
+  }
+
   const summaries = visibleSummaries();
   if (!summaries) {
     content.innerHTML = '';
@@ -219,7 +262,10 @@ function renderView(): void {
     const powder = settings.alerts.enabled
       ? { alerts: currentAlerts(summaries), thresholdCm: settings.alerts.thresholdCm }
       : null;
-    content.innerHTML = renderToday(summaries, today, settings.units, powder);
+    content.innerHTML = renderToday(summaries, today, settings.units, powder, {
+      bulletins: state.bulletins,
+      corrections: correctedForecast()?.corrections ?? [],
+    });
   }
 }
 
@@ -385,6 +431,7 @@ function main(): void {
 
   setupServiceWorker();
   refresh(false);
+  loadBulletins();
 }
 
 main();

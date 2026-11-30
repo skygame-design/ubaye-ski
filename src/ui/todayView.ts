@@ -1,6 +1,9 @@
 // Écran « Aujourd'hui » : score de chaque station, résumé météo, meilleure option du jour.
 import { spotText, type PowderAlert } from '../lib/alerts';
+import type { BraSummary } from '../lib/bra';
 import type { ScoreDetail } from '../lib/score';
+import type { Correction } from '../lib/snowCorrection';
+import { riskBadge } from './avalancheView';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
 import type { Sector } from '../lib/types';
 import { windAdvice } from '../lib/wind';
@@ -35,7 +38,17 @@ function renderDetailRow(detail: ScoreDetail, units: Units): string {
   return `<tr><td>${detail.label}</td><td>${value}</td><td class="num">${points} / ${max}</td></tr>`;
 }
 
-function renderLevel({ level, day, score }: LevelDay, units: Units): string {
+/** Données Météo-France pour l'écran : bulletins par massif et recalages de la neige au sol. */
+export interface AvalancheInfo {
+  bulletins: Record<string, BraSummary | null>;
+  corrections: Correction[];
+}
+
+function renderLevel(
+  { level, day, score }: LevelDay,
+  units: Units,
+  corrected: Correction | undefined,
+): string {
   const weather = weatherInfo(day.weatherCode);
   return `
     <div class="level">
@@ -46,7 +59,11 @@ function renderLevel({ level, day, score }: LevelDay, units: Units): string {
       <ul class="facts">
         <li title="${weather.label}"><span aria-hidden="true">${weather.icon}</span> ${weather.label}</li>
         <li>🌡️ ${showTemperature(day.tempMin, units)} / ${showTemperature(day.tempMax, units)}</li>
-        <li>❄️ ${show(day.snowfall, 'cm', 1)} fraîche · ${show(day.snowDepth, 'cm')} au sol</li>
+        <li>❄️ ${show(day.snowfall, 'cm', 1)} fraîche · ${show(day.snowDepth, 'cm')} au sol${
+          corrected
+            ? ' <abbr title="Recalée sur l’épaisseur mesurée par Météo-France">✓ MF</abbr>'
+            : ''
+        }</li>
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
         <li>🔆 ${show(day.sunshineHours, 'h', 1)} de soleil</li>
       </ul>
@@ -100,11 +117,19 @@ function renderWind(levels: LevelDay[], sectors: Sector[] | undefined, units: Un
   return `<div class="wind-advice">${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
 }
 
+/** Ligne « risque d'avalanche » d'une station (si son massif a un bulletin en cours). */
+function renderAvalancheLine(massif: string | undefined, avalanche: AvalancheInfo): string {
+  const bra = massif ? avalanche.bulletins[massif] : null;
+  if (!bra?.available || bra.riskMax === null) return '';
+  return `<p class="avalanche-line">⚠️ Avalanche ${riskBadge(bra.riskMax)} ${bra.riskText ?? ''}</p>`;
+}
+
 export function renderToday(
   summaries: StationSummary[],
   today: string,
   units: Units,
   powder: { alerts: PowderAlert[]; thresholdCm: number } | null = null,
+  avalanche: AvalancheInfo = { bulletins: {}, corrections: [] },
 ): string {
   const best = bestOptionOn(summaries, today);
   const hero = best
@@ -131,9 +156,30 @@ export function renderToday(
             <h2><span class="swatch" aria-hidden="true"></span>${station.name}</h2>
             ${scoreBadge(stationDay.score, 'large')}
           </header>
+          ${renderAvalancheLine(station.avalancheMassif, avalanche)}
           ${renderWind(stationDay.levels, station.sectors, units)}
-          ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
-          ${stationDay.levels.map((l) => renderLevel(l, units)).join('')}
+          <div class="card-links">
+            ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
+            ${station.avalancheMassif ? `<a class="plan-button" href="#avalanche/${station.avalancheMassif}">⚠️ Bulletin avalanche</a>` : ''}
+          </div>
+          ${stationDay.levels
+            .map((l) =>
+              renderLevel(
+                l,
+                units,
+                avalanche.corrections.find(
+                  (c) => c.stationId === station.id && c.levelId === l.level.id,
+                ),
+              ),
+            )
+            .join('')}
+          ${
+            avalanche.corrections.some((c) => c.stationId === station.id)
+              ? `<p class="meta">✓ MF : neige au sol recalée sur l’épaisseur mesurée par Météo-France (bulletin du ${
+                  avalanche.corrections.find((c) => c.stationId === station.id)!.writtenOn
+                }).</p>`
+              : ''
+          }
         </article>`;
     })
     .join('');

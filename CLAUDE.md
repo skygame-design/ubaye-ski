@@ -160,3 +160,4 @@ Après chaque phase : tests, commit, push, résumé.
 - [x] Couleurs adaptées au daltonisme — échelle des scores orange ↔ gris ↔ bleu (au lieu d'un dégradé de bleu), écart ≥ 14 entre niveaux voisins en vision daltonienne simulée ; bandeau poudreuse en bleu
 - [x] Comparateur lisible — Le Sauze en jaune ; courbes superposées distinctes (épaisseur, tirets/pointillés, forme des points) + remarque quand elles se confondent
 - [x] Historique et périodes — comparateur Jour (heure par heure) / Semaine / Mois / Année ; historique enregistré chaque nuit par GitHub Actions (`history.yml`, `public/history/AAAA.json`), lu par l'appli avec copie hors-ligne ; 93 tests
+- [x] Bulletin d'avalanche Météo-France — BERA de l'Ubaye (données publiques sans clé) : écran `#avalanche/ubaye`, risque dans les cartes, neige mesurée et épaisseurs ; neige au sol du modèle recalée sur Météo-France (✓ MF) ; sources Snowsat/RapidAPI/Stormglass étudiées et écartées ; 102 tests

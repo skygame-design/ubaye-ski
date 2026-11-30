@@ -734,3 +734,88 @@ details summary {
   border-radius: 12px;
   background: var(--surface);
 }
+
+/* ---------- Bulletin d'avalanche ---------- */
+/* Couleurs de repère seulement : le chiffre et le libellé sont toujours écrits. */
+.risk-1 {
+  --risk-bg: #d4ecd9;
+  --risk-fg: #12361d;
+}
+.risk-2 {
+  --risk-bg: #ffe08a;
+  --risk-fg: #3a2a00;
+}
+.risk-3 {
+  --risk-bg: #f59e5b;
+  --risk-fg: #2a1300;
+}
+.risk-4 {
+  --risk-bg: #b54708;
+  --risk-fg: #ffffff;
+}
+.risk-5 {
+  --risk-bg: #1a1a1a;
+  --risk-fg: #ffffff;
+}
+
+.risk-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--risk-bg);
+  color: var(--risk-fg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.risk-badge.large {
+  padding: 8px 14px;
+  font-size: 1.3rem;
+}
+
+.risk-badge.large strong {
+  font-size: 2rem;
+}
+
+.risk-of {
+  opacity: 0.75;
+  font-size: 0.8em;
+}
+
+.avalanche-line {
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+}
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avalanche-summary {
+  margin-bottom: 16px;
+}
+
+.avalanche-risk {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.avalanche-title {
+  font-weight: 700;
+}
+
+.thickness {
+  max-width: 420px;
+}
+
+.avalanche-pages img {
+  display: block;
+  max-width: none;
+  height: auto;
+  margin-bottom: 8px;
+}
