@@ -37,6 +37,15 @@ function radio(name: string, value: string, label: string, checked: boolean): st
     </label>`;
 }
 
+/** Version de l'appli : date de compilation et commit (utile pour vérifier une mise à jour). */
+function buildText(): string {
+  const date = new Date(__BUILD_INFO__.date).toLocaleString('fr-FR', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+  return `Version du ${date} (${__BUILD_INFO__.commit})`;
+}
+
 /** Texte sous les poids : score maximal possible avec les poids choisis. */
 export function totalText(settings: Settings): string {
   const total = maxScore(settings);
@@ -92,5 +101,6 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
 
       <button type="button" id="settings-reset">Rétablir les réglages par défaut</button>
       <p class="meta">Les réglages sont enregistrés sur cet appareil et appliqués à tous les écrans.</p>
+      <p class="meta">${buildText()}</p>
     </form>`;
 }

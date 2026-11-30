@@ -1,15 +1,22 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/** Infos de compilation affichées dans les Réglages (commit fourni par GitHub Actions). */
+const BUILD_INFO = {
+  commit: (process.env.GITHUB_SHA ?? 'local').slice(0, 7),
+  date: new Date().toISOString(),
+};
+
 export default defineConfig({
+  define: { __BUILD_INFO__: JSON.stringify(BUILD_INFO) },
   // base: './' => chemins relatifs, compatibles avec GitHub Pages ET Capacitor (APK).
   base: './',
   plugins: [
     VitePWA({
       // La nouvelle version de l'appli s'installe toute seule au prochain lancement.
       registerType: 'autoUpdate',
-      // Ajoute automatiquement le script qui enregistre le service worker.
-      injectRegister: 'auto',
+      // Enregistrement fait dans main.ts : seulement sur le site web, jamais dans l'APK.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       // Manifeste : ce que le navigateur affiche quand on installe l'appli.
       manifest: {
@@ -36,6 +43,10 @@ export default defineConfig({
         // Sans réseau, toute ouverture de page renvoie l'appli en cache.
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // Une nouvelle version remplace l'ancienne immédiatement, sans attendre la fermeture de
+        // toutes les pages (indispensable dans l'APK, qui n'est presque jamais vraiment fermé).
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

@@ -1,5 +1,7 @@
 // Point d'entrée de l'application : en-tête, onglets, chargement des données, choix de l'écran.
 import './style.css';
+import { Capacitor } from '@capacitor/core';
+import { registerSW } from 'virtual:pwa-register';
 import stationsData from './data/stations.json';
 import { loadForecast, type ForecastResult } from './lib/forecast';
 import {
@@ -154,6 +156,31 @@ function onSettingsInput(input: HTMLInputElement): void {
   }
 }
 
+/**
+ * Service worker (copie de l'appli pour le mode hors-ligne) :
+ * - sur le site web, il est enregistré et se met à jour tout seul ;
+ * - dans l'APK, il est inutile (les fichiers sont déjà dans l'appli) et gênant : il continuait
+ *   d'afficher l'ancienne version après une mise à jour. On supprime donc celui qu'une version
+ *   précédente a pu installer, ainsi que ses fichiers en cache.
+ */
+async function setupServiceWorker(): Promise<void> {
+  if (!('serviceWorker' in navigator)) return;
+  if (!Capacitor.isNativePlatform()) {
+    registerSW({ immediate: true });
+    return;
+  }
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch {
+    // Sans conséquence : l'appli fonctionne quand même.
+  }
+}
+
 function main(): void {
   const app = document.querySelector<HTMLDivElement>('#app')!;
   const tabs = VIEWS.map((v) => `<a href="${v.hash}">${v.label}</a>`).join('');
@@ -195,6 +222,7 @@ function main(): void {
   // Les couleurs des graphiques dépendent du thème : on redessine s'il change.
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderView);
 
+  setupServiceWorker();
   refresh(false);
 }
 

@@ -111,7 +111,10 @@ Autres fichiers : `vite.config.ts` (compilation et PWA), `capacitor.config.ts` (
 - **Erreurs gérées** : pas de réseau, limite de requêtes (HTTP 429), erreur du serveur, réponse
   incomplète ou illisible. La date du dernier relevé est toujours affichée.
 - **PWA** : `vite-plugin-pwa` génère le manifeste et un service worker qui garde une copie de
-  l'appli. Elle démarre donc aussi sans réseau.
+  l'appli. Elle démarre donc aussi sans réseau. Le service worker n'est enregistré que sur le
+  **site web** (`setupServiceWorker` dans `src/main.ts`) : dans l'APK il est inutile et il
+  empêchait les mises à jour d'apparaître, il y est donc supprimé au démarrage.
+- **Version** : la date de compilation et le commit sont affichés en bas de l'écran Réglages.
 
 ⚠️ La neige au sol vient d'un **modèle météo** : il ignore la neige de culture et le damage, et
 peut sous-estimer l'enneigement réel des pistes.
