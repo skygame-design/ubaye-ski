@@ -13,6 +13,34 @@ function pickLevel(levels: LevelDay[], choice: AltitudeChoice): LevelDay | undef
   return choice === 'low' ? levels[0] : levels[levels.length - 1];
 }
 
+/**
+ * Style de chaque station (en plus de sa couleur), pour distinguer les courbes même quand
+ * elles se superposent : épaisseur décroissante (la plus fine est dessinée au-dessus),
+ * type de trait et forme des points (reprise dans la légende).
+ */
+const STATION_STYLES = [
+  { width: 6, dash: [] as number[], point: 'circle', radius: 6 },
+  { width: 4, dash: [10, 5], point: 'triangle', radius: 6 },
+  { width: 2, dash: [3, 3], point: 'rectRot', radius: 5 },
+] as const;
+
+/** Phrase signalant les stations dont les courbes sont identiques (donc superposées). */
+export function overlapNote(series: { name: string; data: unknown[] }[]): string {
+  const groups = new Map<string, string[]>();
+  for (const { name, data } of series) {
+    if (data.every((v) => v === null)) continue;
+    const key = JSON.stringify(data);
+    groups.set(key, [...(groups.get(key) ?? []), name]);
+  }
+  const same = [...groups.values()].filter((names) => names.length > 1);
+  return same
+    .map(
+      (names) =>
+        `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]} ont les mêmes valeurs : leurs courbes se superposent (trait épais, tirets, pointillés).`,
+    )
+    .join(' ');
+}
+
 /** Lit une couleur définie dans style.css (elle change entre mode clair et sombre). */
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -80,6 +108,7 @@ export function renderCompare(choice: AltitudeChoice, units: Units): string {
       <figure class="chart-card">
         <figcaption>${c.title} <span class="meta">(${c.unit})</span></figcaption>
         <div class="chart-box"><canvas id="chart-${c.id}" role="img" aria-label="${c.title}"></canvas></div>
+        <p class="meta chart-note" id="note-${c.id}"></p>
       </figure>`,
     )
     .join('');
@@ -116,22 +145,35 @@ export function mountCompareCharts(
         const level = day && pickLevel(day.levels, choice);
         return level ? spec.value(level) : null;
       });
+      const style = STATION_STYLES[summary.colorIndex % STATION_STYLES.length];
       return {
         label: summary.station.name,
         data,
         borderColor: color,
         backgroundColor: color,
-        // Lignes fines, points visibles ; barres arrondies séparées par un liseré.
-        borderWidth: spec.type === 'line' ? 2 : { top: 0, right: 2, bottom: 0, left: 2 },
-        pointRadius: 4,
-        pointHoverRadius: 6,
+        // Courbes : épaisseur et trait propres à chaque station ; barres séparées par un liseré.
+        borderWidth: spec.type === 'line' ? style.width : { top: 0, right: 2, bottom: 0, left: 2 },
+        borderDash: spec.type === 'line' ? [...style.dash] : [],
+        pointStyle: style.point,
+        pointRadius: style.radius,
+        pointHoverRadius: style.radius + 2,
         pointBorderColor: surface,
-        pointBorderWidth: 2,
+        pointBorderWidth: 1,
         borderRadius: 4,
+        // Ordre de dessin : la courbe la plus fine au-dessus (ordre le plus petit).
+        order: STATION_STYLES.length - 1 - (summary.colorIndex % STATION_STYLES.length),
         ...(spec.type === 'bar' ? { borderColor: surface } : {}),
         spanGaps: true,
       };
     });
+
+    const note = document.querySelector(`#note-${spec.id}`);
+    if (note) {
+      note.textContent =
+        spec.type === 'line'
+          ? overlapNote(datasets.map((d) => ({ name: d.label, data: d.data })))
+          : '';
+    }
 
     const config: ChartConfiguration = {
       type: spec.type,
@@ -143,9 +185,16 @@ export function mountCompareCharts(
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
-            labels: { color: textColor, usePointStyle: true, pointStyle: 'circle', boxHeight: 8 },
+            // Forme des points de chaque station dans la légende ; ordre des stations conservé.
+            labels: {
+              color: textColor,
+              usePointStyle: true,
+              boxHeight: 8,
+              sort: (a, b) => (a.datasetIndex ?? 0) - (b.datasetIndex ?? 0),
+            },
           },
           tooltip: {
+            itemSort: (a, b) => a.datasetIndex - b.datasetIndex,
             callbacks: {
               label: (item) => {
                 const raw = item.raw as number | [number, number] | null;
