@@ -151,6 +151,6 @@ Après chaque phase : tests, commit, push, résumé.
 - [x] Phase 2 — Score (6 critères + 2 pénalités + plafond neige insuffisante, config `src/config/scoreConfig.ts`, détail par critère, 18 tests)
 - [x] Phase 3 — Interface (écrans Aujourd'hui / Semaine / Comparateur, onglets avec adresse #, Chart.js, mode sombre, 44 tests)
 - [x] Phase 4 — PWA hors-ligne (vite-plugin-pwa, manifeste + service worker Workbox, icônes provisoires, installabilité et démarrage hors-ligne vérifiés sous /ubaye-ski/)
-- [ ] Phase 5 — GitHub Pages
+- [x] Phase 5 — GitHub Pages (dépôt passé en public, workflow `deploy.yml` tests+lint+build+deploy, en ligne sur https://skygame-design.github.io/ubaye-ski/ : vraies données, installable, hors-ligne vérifiés)
 - [ ] Phase 6 — APK Android
 - [ ] Phase 7 — Finitions
