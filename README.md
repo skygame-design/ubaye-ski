@@ -48,6 +48,25 @@ npm run format   # Prettier : met en forme le code
 | `src/lib/cache.ts`    | Lecture et écriture du cache local            |
 | `src/lib/forecast.ts` | Choix entre cache et réseau, repli hors-ligne |
 
+## Score de journée de ski (0 à 100)
+
+Calculé par `src/lib/score.ts`, réglable dans `src/config/scoreConfig.ts`.
+
+| Critère                        | Points | Note maximale quand…                         |
+| ------------------------------ | -----: | -------------------------------------------- |
+| Neige fraîche (veille + jour)  |     25 | ≥ 30 cm                                      |
+| Neige au sol                   |     20 | ≥ 120 cm (0 point sous 20 cm)                |
+| Rafales                        |     15 | ≤ 30 km/h (0 point au-delà de 60 km/h)       |
+| Visibilité et nuages           |     15 | visibilité ≥ 10 km et ciel dégagé            |
+| Ensoleillement                 |     15 | ≥ 8 h                                        |
+| Température moyenne            |     10 | entre -8 °C et 0 °C                          |
+| **Pénalité** pluie             |    −40 | dès 10 mm de pluie                           |
+| **Pénalité** vent fort         |    −30 | de 40 km/h (vent moyen) jusqu'à 70 km/h      |
+| **Plafond** neige insuffisante |        | score limité à 20 sous 20 cm de neige au sol |
+
+- Une donnée absente rapporte la moitié des points du critère et elle est signalée.
+- Le détail de chaque critère est conservé, pour pouvoir expliquer le score.
+
 ## Avancement
 
 Voir la section « Journal d'avancement » de [CLAUDE.md](./CLAUDE.md).

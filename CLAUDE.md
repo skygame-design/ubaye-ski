@@ -148,7 +148,7 @@ Après chaque phase : tests, commit, push, résumé.
 
 - [x] Phase 0 — Dépôt et projet de base (dépôt privé `skygame-design/ubaye-ski`, Vite + TS 6, ESLint/Prettier, premier appel Open-Meteo)
 - [x] Phase 1 — Données (stations vérifiées par géocodage, appel unique multi-points, cache 30 min + repli hors-ligne, erreurs typées, 18 tests)
-- [ ] Phase 2 — Score
+- [x] Phase 2 — Score (6 critères + 2 pénalités + plafond neige insuffisante, config `src/config/scoreConfig.ts`, détail par critère, 18 tests)
 - [ ] Phase 3 — Interface
 - [ ] Phase 4 — PWA hors-ligne
 - [ ] Phase 5 — GitHub Pages

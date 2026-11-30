@@ -1,8 +1,9 @@
-// Écran provisoire (Phase 1) : toutes les stations, avec cache et gestion d'erreurs.
+// Écran provisoire (Phases 1-2) : toutes les stations, avec cache et gestion d'erreurs.
 // Il sera remplacé par les vrais écrans (Aujourd'hui, Semaine, Comparateur) en Phase 3.
 import './style.css';
 import stationsData from './data/stations.json';
 import { loadForecast, type ForecastResult } from './lib/forecast';
+import { scoreLevel } from './lib/score';
 import type { DayForecast, LevelForecast, Station } from './lib/types';
 
 const stations = stationsData as Station[];
@@ -25,31 +26,34 @@ function formatDay(isoDate: string): string {
   });
 }
 
-function renderRow(day: DayForecast): string {
+function renderRow(day: DayForecast, score: number): string {
   return `
     <tr>
       <td>${formatDay(day.date)}</td>
+      <td><strong>${score}</strong></td>
       <td>${show(day.snowfall, 'cm')}</td>
       <td>${show(day.snowDepth, 'cm')}</td>
       <td>${show(day.tempMin, '°')} / ${show(day.tempMax, '°')}</td>
       <td>${show(day.gustMax, 'km/h')}</td>
-      <td>${show(day.freezingLevelMax, 'm')}</td>
+      <td>${show(day.freezingLevelMax === null ? null : Math.round(day.freezingLevelMax), 'm')}</td>
     </tr>`;
 }
 
 function renderLevel(station: Station, forecast: LevelForecast): string {
   const level = station.levels.find((l) => l.id === forecast.levelId);
   const today = todayInParis();
+  const scores = scoreLevel(forecast);
   const rows = forecast.days
-    .filter((day) => day.date >= today)
-    .map(renderRow)
+    .map((day, i) => ({ day, score: scores[i].score }))
+    .filter(({ day }) => day.date >= today)
+    .map(({ day, score }) => renderRow(day, score))
     .join('');
   return `
     <h3>${level?.label ?? forecast.levelId} · ${forecast.elevation} m</h3>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>Jour</th><th>Neige fraîche</th><th>Au sol</th><th>Min / Max</th><th>Rafales</th><th>Iso 0 °C</th></tr>
+          <tr><th>Jour</th><th>Score</th><th>Neige fraîche</th><th>Au sol</th><th>Min / Max</th><th>Rafales</th><th>Iso 0 °C</th></tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
