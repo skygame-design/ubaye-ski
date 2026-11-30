@@ -59,6 +59,19 @@ Le code des écrans est dans `src/ui/` (un fichier par écran). Les calculs pour
 | `src/lib/cache.ts`    | Lecture et écriture du cache local            |
 | `src/lib/forecast.ts` | Choix entre cache et réseau, repli hors-ligne |
 
+## Application installable et hors-ligne (PWA)
+
+- `vite-plugin-pwa` génère, à chaque `npm run build`, le **manifeste** (nom, icônes, couleurs)
+  et le **service worker** (`sw.js`), qui garde une copie de tous les fichiers de l'appli.
+- Sans réseau, l'appli démarre depuis cette copie et affiche les dernières prévisions
+  enregistrées (cache des données, voir plus haut).
+- Une nouvelle version publiée s'installe automatiquement au lancement suivant.
+- Configuration : `vite.config.ts`. Icônes : `public/` (provisoires, à remplacer en Phase 7).
+
+**Installer sur la tablette** (une fois l'appli en ligne) : ouvrir l'adresse dans Chrome,
+menu **⋮** → **Ajouter à l'écran d'accueil** (ou **Installer l'application**). L'appli s'ouvre
+ensuite en plein écran, comme une application normale.
+
 ## Score de journée de ski (0 à 100)
 
 Calculé par `src/lib/score.ts`, réglable dans `src/config/scoreConfig.ts`.
