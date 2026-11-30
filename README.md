@@ -41,6 +41,35 @@ station et par altitude, expliqué critère par critère.
 - **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
   site), date de compilation, commit et © 2026 Skygame.
 
+### Comparateur : Jour, Semaine, Mois, Année
+
+| Période     | Contenu                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| **Jour**    | Heure par heure (température, neige qui tombe, rafales, nuages), au choix parmi les 7 prochains jours        |
+| **Semaine** | Les 7 prochains jours (prévisions)                                                                           |
+| **Mois**    | Les 30 derniers jours (historique)                                                                           |
+| **Année**   | Les 12 derniers mois, regroupés par semaine (neige cumulée, score moyen, extrêmes de température et de vent) |
+
+- Chaque station a sa couleur (bleu, jaune, turquoise), son épaisseur de trait, son type de
+  trait (plein, tirets, pointillés) et sa forme de point : les courbes restent distinctes même
+  quand elles se superposent (une remarque le signale sous le graphique).
+- Les scores passés sont recalculés avec les réglages actuels.
+
+### Historique des données
+
+- **Chaque nuit** (4 h 17 UTC), `.github/workflows/history.yml` lance
+  `scripts/update-history.mjs` : les derniers jours (archive des prévisions Open-Meteo,
+  `historical-forecast-api`) sont ajoutés à `public/history/AAAA.json` (un fichier par année,
+  une ligne par jour et par station/altitude), enregistrés dans le dépôt, puis le site est
+  republié.
+- **L'appli** (site et APK) lit ces fichiers sur le site
+  (`https://skygame-design.github.io/ubaye-ski/history/`) à la première vue Mois ou Année, et en
+  garde une copie pour le mode hors-ligne.
+- **Remplir une période** (par exemple l'année passée) : onglet **Actions** → **Historique des
+  données** → **Run workflow**, avec une date de début et de fin (AAAA-MM-JJ).
+- Le script réutilise le code de l'appli (`src/lib/api.ts`, `src/lib/history.ts`) : Node 22
+  lit directement les fichiers TypeScript.
+
 ### Plans des pistes
 
 - Bouton **🗺️ Plan des pistes** dans les cartes de Pra Loup et du Sauze (écran Aujourd'hui) →

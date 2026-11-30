@@ -20,7 +20,17 @@ import {
 } from './lib/settings';
 import { buildSummaries, type StationSummary } from './lib/summary';
 import type { Station } from './lib/types';
-import { mountCompareCharts, renderCompare, type AltitudeChoice } from './ui/compareView';
+import type { HistoryFile } from './lib/history';
+import { loadHistory } from './lib/historyStore';
+import { hourData, isEmpty, pastData, weekData } from './ui/compareData';
+import {
+  daySpecs,
+  hourSpecs,
+  mountCompareCharts,
+  renderCompare,
+  type AltitudeChoice,
+  type Period,
+} from './ui/compareView';
 import { todayInParis } from './ui/format';
 import { alertsHowText, renderSettings, sliderText, totalText } from './ui/settingsView';
 import { renderPlan, ZOOM_LEVELS } from './ui/planView';
@@ -42,6 +52,12 @@ const state: {
   result: ForecastResult | null;
   settings: Settings;
   altitude: AltitudeChoice;
+  /** Comparateur : période affichée et jour choisi pour la vue heure par heure. */
+  period: Period;
+  compareDay: string | null;
+  /** Historique (null tant qu'il n'est pas chargé ; chargé à la première vue Mois ou Année). */
+  history: HistoryFile[] | null;
+  historyLoading: boolean;
   /** Zoom du plan des pistes (largeur de l'image en %). */
   planZoom: number;
   /** Nettoyage de l'écran précédent (destruction des graphiques). */
@@ -50,6 +66,10 @@ const state: {
   result: null,
   settings: loadSettings(localStorage),
   altitude: 'high',
+  period: 'week',
+  compareDay: null,
+  history: null,
+  historyLoading: false,
   planZoom: ZOOM_LEVELS[0],
   cleanup: null,
 };
@@ -107,6 +127,55 @@ function syncNotifications(): void {
   syncPowderNotifications(currentAlerts(summaries), enabled, { daysBefore, hour });
 }
 
+/** Charge l'historique (années en cours et précédente), puis réaffiche l'écran. */
+async function ensureHistory(): Promise<void> {
+  if (state.history || state.historyLoading) return;
+  state.historyLoading = true;
+  const year = Number(todayInParis().slice(0, 4));
+  state.history = await loadHistory([year - 1, year]);
+  state.historyLoading = false;
+  renderView();
+}
+
+/** Comparateur : choisit les données selon la période, puis dessine les graphiques. */
+function renderComparator(content: HTMLElement, summaries: StationSummary[], today: string): void {
+  const bundle = state.result!.bundle!;
+  const { period, altitude } = state;
+  const days = summaries.find((s) => s.days.length > 0)?.days.map((d) => d.date) ?? [];
+  const day = state.compareDay && days.includes(state.compareDay) ? state.compareDay : days[0];
+  const options = { period, altitude, day, days, message: null as string | null };
+
+  if (period === 'day') {
+    const specs = hourSpecs(state.settings.units);
+    content.innerHTML = renderCompare(options, specs);
+    state.cleanup = mountCompareCharts(hourData(summaries, altitude, bundle, day), specs, period);
+    return;
+  }
+  const specs = daySpecs(state.settings.units, period);
+  if (period === 'week') {
+    content.innerHTML = renderCompare(options, specs);
+    state.cleanup = mountCompareCharts(weekData(summaries, altitude), specs, period);
+    return;
+  }
+  // Mois et Année : historique publié chaque nuit + prévisions.
+  if (!state.history) {
+    content.innerHTML = renderCompare(
+      { ...options, message: 'Chargement de l’historique…' },
+      specs,
+    );
+    ensureHistory();
+    return;
+  }
+  const config = toScoreConfig(state.settings);
+  const data = pastData(period, summaries, altitude, bundle, state.history, config, today);
+  if (isEmpty(data)) {
+    options.message =
+      'Pas encore d’historique : il est enregistré chaque nuit et apparaîtra ici dès qu’il sera disponible (une connexion est nécessaire la première fois).';
+  }
+  content.innerHTML = renderCompare(options, specs);
+  if (!options.message) state.cleanup = mountCompareCharts(data, specs, period);
+}
+
 /** Affiche l'écran courant à partir des données déjà chargées (sans rappeler l'API). */
 function renderView(): void {
   const content = document.querySelector<HTMLElement>('#content')!;
@@ -145,8 +214,7 @@ function renderView(): void {
   if (hash === '#semaine') {
     content.innerHTML = renderWeek(summaries);
   } else if (hash === '#comparateur') {
-    content.innerHTML = renderCompare(state.altitude, settings.units);
-    state.cleanup = mountCompareCharts(summaries, state.altitude, settings.units);
+    renderComparator(content, summaries, today);
   } else {
     const powder = settings.alerts.enabled
       ? { alerts: currentAlerts(summaries), thresholdCm: settings.alerts.thresholdCm }
@@ -286,7 +354,15 @@ function main(): void {
     const target = event.target as HTMLElement;
     const altitudeButton = target.closest<HTMLButtonElement>('[data-altitude]');
     const zoomButton = target.closest<HTMLButtonElement>('[data-zoom]');
-    if (zoomButton) {
+    const periodButton = target.closest<HTMLButtonElement>('[data-period]');
+    const dayButton = target.closest<HTMLButtonElement>('[data-day]');
+    if (periodButton) {
+      state.period = periodButton.dataset.period as Period;
+      renderView();
+    } else if (dayButton) {
+      state.compareDay = dayButton.dataset.day!;
+      renderView();
+    } else if (zoomButton) {
       state.planZoom = Number(zoomButton.dataset.zoom);
       renderView();
     } else if (altitudeButton) {

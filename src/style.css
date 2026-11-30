@@ -715,3 +715,22 @@ details summary {
 .chart-note:empty {
   display: none;
 }
+
+/* Comparateur : altitude et choix du jour (vue heure par heure). */
+.compare-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.day-picker {
+  flex-wrap: wrap;
+}
+
+.compare-message {
+  margin: 24px 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
