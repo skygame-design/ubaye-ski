@@ -1,25 +1,27 @@
-// Écran « Comparateur » : stations côte à côte, graphiques Chart.js, sur 4 périodes
-// (Jour heure par heure, Semaine, Mois, Année). Les données sont préparées par compareData.ts.
+// Écran « Comparateur » : UN graphique à la fois (mesure au choix), les 3 stations côte à côte,
+// puis une lecture en quelques phrases et le tableau des valeurs.
+// Périodes : Jour (heure par heure), Semaine, Mois, Année. Données préparées par compareData.ts.
 import Chart from 'chart.js/auto';
 import type { ChartConfiguration, ChartDataset } from 'chart.js';
-import { snowConsensus } from '../lib/consensus';
+import { agreementText, consensusValuesText, snowConsensus } from '../lib/consensus';
 import type { ScoredDay } from '../lib/periods';
 import type { HourForecast } from '../lib/types';
 import { convertTemperature, convertWind, temperatureSymbol, windSymbol } from '../lib/units';
 import type { AltitudeChoice, CompareData, Period } from './compareData';
+import { insights, tableRows, type InsightSpec } from './compareInsights';
 import { formatDay, type Units } from './format';
 
 export type { AltitudeChoice, Period } from './compareData';
 
 /**
- * Style de chaque station (en plus de sa couleur), pour distinguer les courbes même quand
- * elles se superposent : épaisseur décroissante (la plus fine est dessinée au-dessus),
- * type de trait et forme des points (reprise dans la légende).
+ * Style de chaque station en plus de sa couleur : même épaisseur, motif de trait différent
+ * (plein, tirets, pointillés) et forme des points. Deux courbes égales restent visibles :
+ * les pointillés du dessus laissent voir le trait du dessous.
  */
 const STATION_STYLES = [
-  { width: 6, dash: [] as number[], point: 'circle', radius: 6 },
-  { width: 4, dash: [10, 5], point: 'triangle', radius: 6 },
-  { width: 2, dash: [3, 3], point: 'rectRot', radius: 5 },
+  { dash: [] as number[], point: 'circle' },
+  { dash: [10, 6], point: 'triangle' },
+  { dash: [2, 5], point: 'rectRot' },
 ] as const;
 
 /** Phrase signalant les stations dont les courbes sont identiques (donc superposées). */
@@ -34,7 +36,7 @@ export function overlapNote(series: { name: string; data: unknown[] }[]): string
   return same
     .map(
       (names) =>
-        `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]} ont les mêmes valeurs : leurs courbes se superposent (trait épais, tirets, pointillés).`,
+        `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]} ont les mêmes valeurs : leurs courbes se superposent.`,
     )
     .join(' ');
 }
@@ -44,110 +46,146 @@ function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-/** Description d'un graphique : titre, unité et valeur à tracer pour chaque colonne. */
-export interface ChartSpec<T> {
+/** Une mesure du comparateur : bouton, graphique, lecture et infobulle. */
+export interface MetricSpec<T> extends InsightSpec<T> {
   id: string;
+  /** Texte du bouton. */
+  label: string;
+  /** Titre du graphique. */
   title: string;
-  unit: string;
   type: 'line' | 'bar';
-  value: (x: T) => number | [number, number] | null;
+  /** Axe de 0 à 100 (score, nuages). */
+  percent?: boolean;
+  /** Ligne supplémentaire dans l'infobulle (min → max, détail des modèles…). */
+  tooltip?: (x: T) => string | null;
 }
 
-/** Arrondi à 0,1 près (pour des infobulles lisibles après conversion d'unité). */
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
-/** Graphiques des périodes Semaine, Mois et Année (une valeur par jour ou par semaine). */
-export function daySpecs(units: Units, period: Period): ChartSpec<ScoredDay>[] {
+/** Mesures des périodes Semaine, Mois et Année (une valeur par jour ou par semaine). */
+export function dayMetrics(units: Units, period: Period): MetricSpec<ScoredDay>[] {
   const temp = (c: number) => round1(convertTemperature(c, units.temperature));
+  const tUnit = temperatureSymbol(units.temperature);
+  const wUnit = windSymbol(units.wind);
   const perWeek = period === 'year';
-  // Fourchette des modèles : seulement pour les prévisions (pas dans l'historique).
-  const modelsSpec: ChartSpec<ScoredDay>[] =
-    period === 'week'
-      ? [
-          {
-            id: 'models',
-            title: 'Neige fraîche – fourchette des modèles AROME, ECMWF, ICON (min → max)',
-            unit: 'cm',
-            type: 'bar',
-            value: (l) => {
-              const c = snowConsensus(l.day.snowfallModels);
-              return c ? [c.min, c.max] : null;
-            },
-          },
-        ]
-      : [];
+  const noun: [string, string] = perWeek ? ['semaine', 'semaines'] : ['jour', 'jours'];
   return [
     {
       id: 'score',
+      label: 'Score',
       title: perWeek ? 'Score moyen de la semaine' : 'Score de la journée',
       unit: '/100',
       type: 'line',
+      percent: true,
+      summary: 'best',
       value: (l) => l.score.score,
     },
     {
       id: 'snowfall',
+      label: 'Neige fraîche',
       title: perWeek ? 'Neige fraîche (cumul de la semaine)' : 'Neige fraîche',
       unit: 'cm',
       type: 'bar',
+      summary: 'total',
       value: (l) => l.day.snowfall,
+      // Détail des modèles AROME / ECMWF / ICON (prévisions seulement).
+      tooltip: (l) => {
+        const c = snowConsensus(l.day.snowfallModels);
+        return c && c.max >= 1 ? `${consensusValuesText(c)} (${agreementText(c.agreement)})` : null;
+      },
     },
-    ...modelsSpec,
     {
       id: 'depth',
-      title: perWeek ? 'Neige au sol (moyenne)' : 'Neige au sol',
+      label: 'Neige au sol',
+      title: perWeek ? 'Neige au sol (moyenne de la semaine)' : 'Neige au sol',
       unit: 'cm',
       type: 'line',
+      summary: 'last',
       value: (l) => l.day.snowDepth,
     },
     {
       id: 'temp',
-      title: 'Températures (min → max)',
-      unit: temperatureSymbol(units.temperature),
-      type: 'bar',
-      // Barre « flottante » : de la température minimale à la maximale.
+      label: 'Température',
+      title: 'Température moyenne de la journée',
+      unit: tUnit,
+      type: 'line',
+      summary: 'extremes',
       value: (l) =>
         l.day.tempMin === null || l.day.tempMax === null
           ? null
-          : [temp(l.day.tempMin), temp(l.day.tempMax)],
+          : temp((l.day.tempMin + l.day.tempMax) / 2),
+      tooltip: (l) =>
+        l.day.tempMin === null || l.day.tempMax === null
+          ? null
+          : `min ${temp(l.day.tempMin)} → max ${temp(l.day.tempMax)} ${tUnit}`,
     },
     {
-      id: 'gusts',
-      title: perWeek ? 'Rafales (maximum de la semaine)' : 'Rafales',
-      unit: windSymbol(units.wind),
+      id: 'wind',
+      label: 'Vent',
+      title: perWeek ? 'Rafales (maximum de la semaine)' : 'Rafales maximales',
+      unit: wUnit,
       type: 'line',
+      summary: 'max',
+      columnNoun: noun,
+      // Au-delà de 60 km/h, les remontées risquent de fermer.
+      threshold: { value: round1(convertWind(60, units.wind)), text: 'Rafales ≥ 60 km/h' },
       value: (l) =>
         l.day.gustMax === null ? null : round1(convertWind(l.day.gustMax, units.wind)),
     },
   ];
 }
 
-/** Graphiques de la période Jour (heure par heure). */
-export function hourSpecs(units: Units): ChartSpec<HourForecast>[] {
+/** Mesures de la période Jour (heure par heure). */
+export function hourMetrics(units: Units): MetricSpec<HourForecast>[] {
   return [
     {
-      id: 'h-temp',
+      id: 'temp',
+      label: 'Température',
       title: 'Température',
       unit: temperatureSymbol(units.temperature),
       type: 'line',
+      summary: 'extremes',
       value: (h) =>
         h.temperature === null
           ? null
           : round1(convertTemperature(h.temperature, units.temperature)),
     },
-    { id: 'h-snow', title: 'Neige qui tombe', unit: 'cm/h', type: 'bar', value: (h) => h.snowfall },
     {
-      id: 'h-gust',
+      id: 'snowfall',
+      label: 'Neige',
+      title: 'Neige qui tombe',
+      unit: 'cm',
+      type: 'bar',
+      summary: 'total',
+      value: (h) => h.snowfall,
+    },
+    {
+      id: 'wind',
+      label: 'Vent',
       title: 'Rafales',
       unit: windSymbol(units.wind),
       type: 'line',
+      summary: 'max',
+      columnNoun: ['heure', 'heures'],
+      threshold: { value: round1(convertWind(60, units.wind)), text: 'Rafales ≥ 60 km/h' },
       value: (h) => (h.gust === null ? null : round1(convertWind(h.gust, units.wind))),
     },
-    { id: 'h-cloud', title: 'Nuages', unit: '%', type: 'line', value: (h) => h.cloudCover },
+    {
+      id: 'cloud',
+      label: 'Nuages',
+      title: 'Couverture nuageuse',
+      unit: '%',
+      type: 'line',
+      percent: true,
+      summary: 'max',
+      columnNoun: ['heure', 'heures'],
+      value: (h) => h.cloudCover,
+    },
   ];
 }
 
 const PERIODS: [Period, string, string][] = [
-  ['day', 'Jour', 'Heure par heure'],
+  ['day', 'Jour', 'heure par heure'],
   ['week', 'Semaine', '7 prochains jours'],
   ['month', 'Mois', '30 derniers jours'],
   ['year', 'Année', '12 derniers mois, par semaine'],
@@ -171,166 +209,198 @@ export interface CompareViewOptions {
   /** Période Jour : jour affiché et jours proposés. */
   day: string;
   days: string[];
-  /** Message à la place des graphiques (chargement, historique vide…). */
+  /** Message à la place du graphique (chargement, historique vide…). */
   message: string | null;
 }
 
-export function renderCompare(options: CompareViewOptions, specs: ChartSpec<never>[]): string {
-  const { period, altitude, day, days, message } = options;
-  const button = (attr: string, value: string, label: string, pressed: boolean) =>
-    `<button type="button" ${attr}="${value}" aria-pressed="${pressed}">${label}</button>`;
+const button = (attr: string, value: string, label: string, pressed: boolean) =>
+  `<button type="button" ${attr}="${value}" aria-pressed="${pressed}">${label}</button>`;
 
-  const periodButtons = PERIODS.map(([value, label]) =>
-    button('data-period', value, label, value === period),
-  ).join('');
-  const altitudeButtons =
-    button('data-altitude', 'low', 'Bas du domaine', altitude === 'low') +
-    button('data-altitude', 'high', 'Haut du domaine', altitude === 'high');
-  const dayButtons =
-    period === 'day'
-      ? `<div class="segmented day-picker" role="group" aria-label="Jour affiché">${days
-          .map((d) => button('data-day', d, formatDay(d), d === day))
-          .join('')}</div>`
-      : '';
+/** Tableau des valeurs (Semaine : 7 jours ; Jour : une heure sur trois). */
+function renderTable<T>(data: CompareData<T>, metric: MetricSpec<T>, period: Period): string {
+  if (period !== 'week' && period !== 'day') return '';
+  const step = period === 'day' ? 3 : 1;
+  const keep = data.columns.map((_, i) => i).filter((i) => i % step === 0);
+  const head = keep
+    .map((i) => `<th scope="col">${columnLabel(data.columns[i], period)}</th>`)
+    .join('');
+  const rows = tableRows(data, metric.value)
+    .map(
+      (row) => `
+      <tr class="station-${row.colorIndex + 1}">
+        <th scope="row"><span class="swatch" aria-hidden="true"></span>${row.name}</th>
+        ${keep.map((i) => `<td class="num">${row.values[i] ?? '–'}</td>`).join('')}
+      </tr>`,
+    )
+    .join('');
+  return `
+    <div class="table-wrap compare-table">
+      <table>
+        <caption class="meta">${metric.title} (${metric.unit})</caption>
+        <thead><tr><th></th>${head}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+export function renderCompare<T>(
+  options: CompareViewOptions,
+  metrics: MetricSpec<T>[],
+  metric: MetricSpec<T>,
+  data: CompareData<T> | null,
+): string {
+  const { period, altitude, day, days, message } = options;
   const caption = PERIODS.find(([value]) => value === period)![2];
 
-  const charts = message
-    ? `<p class="meta compare-message">${message}</p>`
-    : `<div class="charts">${specs
-        .map(
-          (c) => `
-      <figure class="chart-card">
-        <figcaption>${c.title} <span class="meta">(${c.unit})</span></figcaption>
-        <div class="chart-box"><canvas id="chart-${c.id}" role="img" aria-label="${c.title}"></canvas></div>
-        <p class="meta chart-note" id="note-${c.id}"></p>
-      </figure>`,
+  const controls = `
+    <div class="compare-controls">
+      <div class="segmented" role="group" aria-label="Période">${PERIODS.map(([v, l]) =>
+        button('data-period', v, l, v === period),
+      ).join('')}</div>
+      <div class="segmented" role="group" aria-label="Mesure">${metrics
+        .map((m) => button('data-metric', m.id, m.label, m.id === metric.id))
+        .join('')}</div>
+      <div class="segmented" role="group" aria-label="Altitude">${
+        button('data-altitude', 'low', 'Bas du domaine', altitude === 'low') +
+        button('data-altitude', 'high', 'Haut du domaine', altitude === 'high')
+      }</div>
+      ${
+        period === 'day'
+          ? `<div class="segmented day-picker" role="group" aria-label="Jour affiché">${days
+              .map((d) => button('data-day', d, formatDay(d), d === day))
+              .join('')}</div>`
+          : ''
+      }
+    </div>`;
+
+  if (message || !data) {
+    return `<h2 class="view-title">Comparateur <span class="meta">· ${caption}</span></h2>
+      ${controls}<p class="meta compare-message">${message ?? ''}</p>`;
+  }
+
+  const label = (i: number) =>
+    period === 'year'
+      ? `semaine du ${columnLabel(data.columns[i], period)}`
+      : columnLabel(data.columns[i], period);
+  const lines = insights(data, metric, label);
+  const overlap =
+    metric.type === 'line'
+      ? overlapNote(
+          data.series.map((s) => ({
+            name: s.name,
+            data: s.points.map((p) => (p === null ? null : metric.value(p))),
+          })),
         )
-        .join('')}</div>`;
+      : '';
+  if (overlap) lines.push(overlap);
 
   return `
-    <div class="view-head">
-      <h2 class="view-title">Comparateur <span class="meta">· ${caption}</span></h2>
-      <div class="segmented" role="group" aria-label="Période">${periodButtons}</div>
-    </div>
-    <div class="compare-controls">
-      <div class="segmented" role="group" aria-label="Altitude comparée">${altitudeButtons}</div>
-      ${dayButtons}
-    </div>
-    ${charts}
+    <h2 class="view-title">Comparateur <span class="meta">· ${caption}</span></h2>
+    ${controls}
+    <figure class="chart-card compare-chart">
+      <figcaption>${metric.title} <span class="meta">(${metric.unit})</span></figcaption>
+      <div class="chart-box big"><canvas id="compare-chart" role="img" aria-label="${metric.title}"></canvas></div>
+    </figure>
+    <section class="compare-reading">
+      <h3>Lecture</h3>
+      <ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>
+    </section>
+    ${renderTable(data, metric, period)}
     <p class="meta">Barcelonnette n’a qu’une altitude (vallée) : elle apparaît dans les deux cas.</p>`;
 }
 
 /**
- * Crée les graphiques dans la page. Renvoie une fonction qui les détruit
+ * Dessine le graphique. Renvoie une fonction qui le détruit
  * (à appeler avant de changer d'écran, sinon Chart.js garde des écouteurs actifs).
  */
-export function mountCompareCharts<T>(
+export function mountCompareChart<T>(
   data: CompareData<T>,
-  specs: ChartSpec<T>[],
+  metric: MetricSpec<T>,
   period: Period,
 ): () => void {
   const textColor = cssColor('--muted');
   const gridColor = cssColor('--grid');
   const surface = cssColor('--surface');
   const labels = data.columns.map((c) => columnLabel(c, period));
-  // Beaucoup de colonnes (mois, année) : points plus petits pour garder les courbes lisibles.
-  const pointScale = labels.length > 40 ? 0.35 : labels.length > 14 ? 0.6 : 1;
-  const manyColumns = labels.length > 10;
+  const many = labels.length > 14;
 
-  const charts = specs.map((spec) => {
-    const datasets = data.series.map((series) => {
-      const color = cssColor(`--series-${series.colorIndex + 1}`);
-      const style = STATION_STYLES[series.colorIndex % STATION_STYLES.length];
-      return {
-        label: series.name,
-        data: series.points.map((p) => (p === null ? null : spec.value(p))),
-        borderColor: color,
-        backgroundColor: color,
-        // Courbes : épaisseur et trait propres à chaque station. Barres : séparées par un liseré
-        // quand il y a peu de colonnes ; sans liseré sinon (il mangerait toute la barre).
-        borderWidth:
-          spec.type === 'line'
-            ? style.width
-            : manyColumns
-              ? 0
-              : { top: 0, right: 2, bottom: 0, left: 2 },
-        barPercentage: manyColumns ? 1 : 0.9,
-        categoryPercentage: manyColumns ? 0.9 : 0.8,
-        borderDash: spec.type === 'line' ? [...style.dash] : [],
-        pointStyle: style.point,
-        pointRadius: Math.round(style.radius * pointScale),
-        pointHoverRadius: style.radius + 2,
-        pointBorderColor: surface,
-        pointBorderWidth: 1,
-        borderRadius: 4,
-        // Courbes : la plus fine dessinée au-dessus (ordre le plus petit). Barres : ordre normal
-        // (sinon les stations seraient affichées à l'envers dans chaque groupe de barres).
-        order:
-          spec.type === 'line'
-            ? STATION_STYLES.length - 1 - (series.colorIndex % STATION_STYLES.length)
-            : 0,
-        ...(spec.type === 'bar' ? { borderColor: surface } : {}),
-        spanGaps: true,
-      };
-    });
+  const datasets = data.series.map((series) => {
+    const color = cssColor(`--series-${series.colorIndex + 1}`);
+    const style = STATION_STYLES[series.colorIndex % STATION_STYLES.length];
+    return {
+      label: series.name,
+      data: series.points.map((p) => (p === null ? null : metric.value(p))),
+      borderColor: metric.type === 'bar' ? surface : color,
+      backgroundColor: color,
+      borderWidth: metric.type === 'line' ? 3 : many ? 0 : { top: 0, right: 2, bottom: 0, left: 2 },
+      borderDash: metric.type === 'line' ? [...style.dash] : [],
+      pointStyle: style.point,
+      pointRadius: metric.type === 'line' && !many ? 4 : 0,
+      pointHoverRadius: 6,
+      pointBackgroundColor: color,
+      pointBorderColor: surface,
+      // Courbes : pointillés au-dessus, puis tirets, trait plein dessous (ordre le plus petit =
+      // dessiné au-dessus) ; deux stations égales restent visibles. Barres : ordre normal.
+      order: metric.type === 'line' ? STATION_STYLES.length - 1 - (series.colorIndex % 3) : 0,
+      borderRadius: 4,
+      barPercentage: many ? 1 : 0.9,
+      categoryPercentage: many ? 0.9 : 0.75,
+      spanGaps: true,
+    };
+  });
 
-    const note = document.querySelector(`#note-${spec.id}`);
-    if (note) {
-      note.textContent =
-        spec.type === 'line'
-          ? overlapNote(datasets.map((d) => ({ name: d.label, data: d.data })))
-          : '';
-    }
-
-    const config: ChartConfiguration = {
-      type: spec.type,
-      data: { labels, datasets: datasets as ChartDataset[] },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        // Au toucher : une infobulle avec les valeurs de toutes les stations pour cette colonne.
-        interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: {
-            // Forme des points de chaque station dans la légende ; ordre des stations conservé.
-            labels: {
-              color: textColor,
-              usePointStyle: true,
-              boxHeight: 8,
-              sort: (a, b) => (a.datasetIndex ?? 0) - (b.datasetIndex ?? 0),
-            },
-          },
-          tooltip: {
-            itemSort: (a, b) => a.datasetIndex - b.datasetIndex,
-            callbacks: {
-              title: (items) =>
-                period === 'year' ? `Semaine du ${items[0]?.label ?? ''}` : (items[0]?.label ?? ''),
-              label: (item) => {
-                const raw = item.raw as number | [number, number] | null;
-                if (raw === null || raw === undefined) return `${item.dataset.label} : –`;
-                const text = Array.isArray(raw) ? `${raw[0]} → ${raw[1]}` : `${raw}`;
-                return `${item.dataset.label} : ${text} ${spec.unit}`;
-              },
-            },
+  const config: ChartConfiguration = {
+    type: metric.type,
+    data: { labels, datasets: datasets as ChartDataset[] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      // Au toucher : une infobulle avec les valeurs des 3 stations pour cette colonne.
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'top',
+          // Légende dans l'ordre des stations (l'ordre de dessin, lui, est inversé).
+          labels: {
+            color: textColor,
+            usePointStyle: true,
+            boxHeight: 8,
+            font: { size: 14 },
+            sort: (a, b) => (a.datasetIndex ?? 0) - (b.datasetIndex ?? 0),
           },
         },
-        scales: {
-          x: {
-            ticks: { color: textColor, autoSkip: true, maxRotation: 0 },
-            grid: { display: false },
-          },
-          y: {
-            beginAtZero: !spec.id.includes('temp'),
-            ...(spec.id === 'score' || spec.id === 'h-cloud' ? { max: 100 } : {}),
-            ticks: { color: textColor },
-            grid: { color: gridColor },
+        tooltip: {
+          itemSort: (a, b) => a.datasetIndex - b.datasetIndex,
+          callbacks: {
+            title: (items) =>
+              period === 'year' ? `Semaine du ${items[0]?.label ?? ''}` : (items[0]?.label ?? ''),
+            label: (item) => {
+              const raw = item.raw as number | null;
+              const text = raw === null || raw === undefined ? '–' : `${raw} ${metric.unit}`;
+              return `${item.dataset.label} : ${text}`;
+            },
+            afterLabel: (item) => {
+              const point = data.series[item.datasetIndex]?.points[item.dataIndex];
+              return point != null && metric.tooltip ? (metric.tooltip(point) ?? '') : '';
+            },
           },
         },
       },
-    };
-    const canvas = document.querySelector<HTMLCanvasElement>(`#chart-${spec.id}`)!;
-    return new Chart(canvas, config);
-  });
-
-  return () => charts.forEach((chart) => chart.destroy());
+      scales: {
+        x: {
+          ticks: { color: textColor, autoSkip: true, maxRotation: 0, font: { size: 13 } },
+          grid: { display: false },
+        },
+        y: {
+          beginAtZero: metric.id !== 'temp',
+          ...(metric.percent ? { max: 100 } : {}),
+          ticks: { color: textColor, font: { size: 13 }, maxTicksLimit: 6 },
+          grid: { color: gridColor },
+        },
+      },
+    },
+  };
+  const canvas = document.querySelector<HTMLCanvasElement>('#compare-chart')!;
+  const chart = new Chart(canvas, config);
+  return () => chart.destroy();
 }

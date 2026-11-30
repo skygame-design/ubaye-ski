@@ -41,19 +41,18 @@ station et par altitude, expliqué critère par critère.
 - **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
   site), date de compilation, commit et © 2026 Skygame.
 
-### Comparateur : Jour, Semaine, Mois, Année
+### Comparateur : un graphique à la fois
 
-| Période     | Contenu                                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| **Jour**    | Heure par heure (température, neige qui tombe, rafales, nuages), au choix parmi les 7 prochains jours        |
-| **Semaine** | Les 7 prochains jours (prévisions)                                                                           |
-| **Mois**    | Les 30 derniers jours (historique)                                                                           |
-| **Année**   | Les 12 derniers mois, regroupés par semaine (neige cumulée, score moyen, extrêmes de température et de vent) |
-
-- Chaque station a sa couleur (bleu, jaune, turquoise), son épaisseur de trait, son type de
-  trait (plein, tirets, pointillés) et sa forme de point : les courbes restent distinctes même
-  quand elles se superposent (une remarque le signale sous le graphique).
-- Les scores passés sont recalculés avec les réglages actuels.
+- **Période** : Jour (heure par heure, au choix parmi les 7 prochains jours), Semaine (7
+  prochains jours), Mois (30 derniers jours), Année (12 derniers mois, par semaine).
+- **Mesure** : Score, Neige fraîche, Neige au sol, Température (moyenne du jour ; min → max dans
+  l'infobulle), Vent (rafales) ; en vue Jour : Température, Neige, Vent, Nuages.
+- **Un seul grand graphique**, les 3 stations côte à côte (couleur + motif de trait : plein,
+  tirets, pointillés ; les pointillés sont dessinés au-dessus pour rester visibles).
+- **Lecture** sous le graphique (`src/ui/compareInsights.ts`, testé) : meilleur jour, cumul de
+  neige et plus grosse chute, plus froid / plus doux, jours de rafales ≥ 60 km/h…
+- **Tableau des valeurs** en vues Semaine et Jour (une heure sur trois).
+- Infobulle de la neige fraîche : détail des modèles AROME / ECMWF / ICON et leur accord.
 
 ### Historique des données
 

@@ -829,3 +829,81 @@ details summary {
 .models-line.uncertain strong {
   color: var(--score-1-bg);
 }
+
+/* ---------- Comparateur : un seul grand graphique + lecture ---------- */
+.compare-controls {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.compare-controls .segmented {
+  flex-wrap: wrap;
+}
+
+.compare-chart {
+  margin-top: 16px;
+}
+
+/* Grand graphique : lisible sur tablette en portrait comme en paysage. */
+.chart-box.big {
+  height: clamp(300px, 50vh, 520px);
+}
+
+.compare-reading {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.compare-reading h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.compare-reading ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.compare-table {
+  margin-top: 16px;
+}
+
+.compare-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-table caption {
+  text-align: left;
+  padding: 8px;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--grid);
+  white-space: nowrap;
+}
+
+.compare-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.compare-table th[scope='row'] {
+  text-align: left;
+}
+
+/* Tablette en paysage : commandes du comparateur côte à côte (le graphique remonte). */
+@media (min-width: 1000px) {
+  .compare-controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}

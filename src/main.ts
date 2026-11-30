@@ -29,9 +29,9 @@ import type { HistoryFile } from './lib/history';
 import { loadHistory } from './lib/historyStore';
 import { hourData, isEmpty, pastData, weekData } from './ui/compareData';
 import {
-  daySpecs,
-  hourSpecs,
-  mountCompareCharts,
+  dayMetrics,
+  hourMetrics,
+  mountCompareChart,
   renderCompare,
   type AltitudeChoice,
   type Period,
@@ -60,6 +60,8 @@ const state: {
   /** Comparateur : période affichée et jour choisi pour la vue heure par heure. */
   period: Period;
   compareDay: string | null;
+  /** Mesure affichée dans le comparateur (score, neige fraîche, vent…). */
+  compareMetric: string;
   /** Historique (null tant qu'il n'est pas chargé ; chargé à la première vue Mois ou Année). */
   history: HistoryFile[] | null;
   historyLoading: boolean;
@@ -75,6 +77,7 @@ const state: {
   altitude: 'high',
   period: 'week',
   compareDay: null,
+  compareMetric: 'score',
   history: null,
   historyLoading: false,
   bulletins: {},
@@ -174,24 +177,33 @@ function renderComparator(content: HTMLElement, summaries: StationSummary[], tod
   const days = summaries.find((s) => s.days.length > 0)?.days.map((d) => d.date) ?? [];
   const day = state.compareDay && days.includes(state.compareDay) ? state.compareDay : days[0];
   const options = { period, altitude, day, days, message: null as string | null };
+  const units = state.settings.units;
 
+  // Jour : heure par heure. La mesure choisie est gardée si elle existe aussi pour cette période.
   if (period === 'day') {
-    const specs = hourSpecs(state.settings.units);
-    content.innerHTML = renderCompare(options, specs);
-    state.cleanup = mountCompareCharts(hourData(summaries, altitude, bundle, day), specs, period);
+    const metrics = hourMetrics(units);
+    const metric = metrics.find((m) => m.id === state.compareMetric) ?? metrics[0];
+    const data = hourData(summaries, altitude, bundle, day);
+    content.innerHTML = renderCompare(options, metrics, metric, data);
+    state.cleanup = mountCompareChart(data, metric, period);
     return;
   }
-  const specs = daySpecs(state.settings.units, period);
+
+  const metrics = dayMetrics(units, period);
+  const metric = metrics.find((m) => m.id === state.compareMetric) ?? metrics[0];
   if (period === 'week') {
-    content.innerHTML = renderCompare(options, specs);
-    state.cleanup = mountCompareCharts(weekData(summaries, altitude), specs, period);
+    const data = weekData(summaries, altitude);
+    content.innerHTML = renderCompare(options, metrics, metric, data);
+    state.cleanup = mountCompareChart(data, metric, period);
     return;
   }
   // Mois et Année : historique publié chaque nuit + prévisions.
   if (!state.history) {
     content.innerHTML = renderCompare(
       { ...options, message: 'Chargement de l’historique…' },
-      specs,
+      metrics,
+      metric,
+      null,
     );
     ensureHistory();
     return;
@@ -201,9 +213,11 @@ function renderComparator(content: HTMLElement, summaries: StationSummary[], tod
   if (isEmpty(data)) {
     options.message =
       'Pas encore d’historique : il est enregistré chaque nuit et apparaîtra ici dès qu’il sera disponible (une connexion est nécessaire la première fois).';
+    content.innerHTML = renderCompare(options, metrics, metric, null);
+    return;
   }
-  content.innerHTML = renderCompare(options, specs);
-  if (!options.message) state.cleanup = mountCompareCharts(data, specs, period);
+  content.innerHTML = renderCompare(options, metrics, metric, data);
+  state.cleanup = mountCompareChart(data, metric, period);
 }
 
 /** Affiche l'écran courant à partir des données déjà chargées (sans rappeler l'API). */
@@ -407,6 +421,12 @@ function main(): void {
     const altitudeButton = target.closest<HTMLButtonElement>('[data-altitude]');
     const zoomButton = target.closest<HTMLButtonElement>('[data-zoom]');
     const periodButton = target.closest<HTMLButtonElement>('[data-period]');
+    const metricButton = target.closest<HTMLButtonElement>('[data-metric]');
+    if (metricButton) {
+      state.compareMetric = metricButton.dataset.metric!;
+      renderView();
+      return;
+    }
     const dayButton = target.closest<HTMLButtonElement>('[data-day]');
     if (periodButton) {
       state.period = periodButton.dataset.period as Period;
