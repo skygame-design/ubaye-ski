@@ -81,6 +81,10 @@ function renderAlerts(settings: Settings): string {
           <input type="checkbox" name="alerts.enabled" ${enabled ? 'checked' : ''} />
           Me prévenir quand une chute de neige est annoncée
         </label>
+        <label class="choice">
+          <input type="checkbox" name="alerts.requireAgreement" ${settings.alerts.requireAgreement ? 'checked' : ''} />
+          Seulement si les modèles (AROME, ECMWF, ICON) sont d’accord
+        </label>
         ${slider('alerts.thresholdCm', 'À partir de (neige fraîche sur la journée)', thresholdCm, ALERT_THRESHOLD_RANGE)}
         <label class="slider">
           <span class="slider-label">Notification</span>

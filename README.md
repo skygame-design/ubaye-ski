@@ -70,6 +70,20 @@ station et par altitude, expliqué critère par critère.
 - Le script réutilise le code de l'appli (`src/lib/api.ts`, `src/lib/history.ts`) : Node 22
   lit directement les fichiers TypeScript.
 
+### Consolidation multi-modèles de la neige fraîche
+
+- En plus de la prévision principale, l'appli demande à Open-Meteo (même service, **sans clé**)
+  la neige fraîche prévue par **3 modèles** : **AROME** (Météo-France, le plus précis sur les
+  Alpes, environ 4 jours), **ECMWF** (européen) et **ICON** (allemand).
+- **Accord** : les modèles sont « d'accord » si leur écart ne dépasse pas 3 cm, ou 40 % de la
+  moyenne si c'est plus ; sinon la prévision est « incertaine » (`src/lib/consensus.ts`, testé).
+- **Affichage** : ligne « 🧮 AROME 22 · ECMWF 30 · ICON 18 cm · ✔ modèles d'accord / ⚠
+  prévision incertaine » dans les cartes quand de la neige est prévue ; graphique « fourchette
+  des modèles » (min → max) dans le Comparateur, vue Semaine.
+- **Alertes poudreuse** : chaque endroit indique l'accord des modèles ; option **« Seulement si
+  les modèles sont d'accord »** dans les Réglages.
+- Si l'appel des modèles échoue, l'appli fonctionne comme avant (prévision principale seule).
+
 ### Bulletin d'avalanche et neige mesurée (Météo-France)
 
 - Bouton **⚠️ Bulletin avalanche** dans les cartes de Pra Loup et du Sauze (massif de l'Ubaye)

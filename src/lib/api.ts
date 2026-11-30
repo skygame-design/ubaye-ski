@@ -4,6 +4,16 @@ import type { DayForecast, ForecastBundle, HourForecast, LevelForecast, Station 
 
 export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
+/**
+ * Modèles comparés pour la neige fraîche (consolidation). AROME/ARPEGE de Météo-France
+ * (le plus précis sur les Alpes, mais seulement ~4 jours), ECMWF (européen), ICON (allemand).
+ */
+export const SNOW_MODELS = [
+  { id: 'meteofrance_seamless', label: 'AROME' },
+  { id: 'ecmwf_ifs025', label: 'ECMWF' },
+  { id: 'icon_seamless', label: 'ICON' },
+] as const;
+
 /** Prévisions passées (archive des modèles), pour l'historique : mêmes variables. */
 export const HISTORICAL_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
 
@@ -88,6 +98,19 @@ function pointParams(stations: Station[]): Record<string, string> {
     longitude: points.map((p) => p.station.longitude).join(','),
     elevation: points.map((p) => p.elevation).join(','),
   };
+}
+
+/** URL de la neige fraîche prévue par chaque modèle (mêmes points et mêmes jours). */
+export function buildModelsUrl(stations: Station[]): string {
+  const params = new URLSearchParams({
+    ...pointParams(stations),
+    daily: 'snowfall_sum',
+    models: SNOW_MODELS.map((m) => m.id).join(','),
+    timezone: 'Europe/Paris',
+    past_days: '1',
+    forecast_days: '7',
+  });
+  return `${FORECAST_URL}?${params}`;
 }
 
 /** URL de l'historique (prévisions passées) entre deux dates incluses (AAAA-MM-JJ). */
@@ -243,7 +266,48 @@ async function readErrorReason(response: Response): Promise<string> {
 }
 
 /** Interroge Open-Meteo pour toutes les stations. Lève une ApiError en cas d'échec. */
+/**
+ * Ajoute aux prévisions la neige fraîche de chaque modèle (réponse de buildModelsUrl).
+ * Fonction pure ; une réponse inattendue laisse simplement les prévisions telles quelles.
+ */
+export function addSnowfallModels(bundle: ForecastBundle, json: unknown): ForecastBundle {
+  const locations = (Array.isArray(json) ? json : [json]) as RawLocation[];
+  if (locations.length !== bundle.forecasts.length) return bundle;
+  return {
+    ...bundle,
+    forecasts: bundle.forecasts.map((forecast, i) => {
+      const daily = locations[i]?.daily;
+      if (!daily || !Array.isArray(daily.time)) return forecast;
+      return {
+        ...forecast,
+        days: forecast.days.map((day) => {
+          const index = daily.time.indexOf(day.date);
+          if (index < 0) return day;
+          const snowfallModels = Object.fromEntries(
+            SNOW_MODELS.map((m) => [m.id, valueAt(daily, `snowfall_sum_${m.id}`, index)]),
+          );
+          return { ...day, snowfallModels };
+        }),
+      };
+    }),
+  };
+}
+
+/** Neige par modèle : en cas d'échec, l'appli fonctionne sans (null). */
+async function fetchSnowfallModels(stations: Station[]): Promise<unknown | null> {
+  try {
+    const response = await fetch(buildModelsUrl(stations), {
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchForecast(stations: Station[]): Promise<ForecastBundle> {
+  // Les deux appels partent en même temps ; celui des modèles est facultatif.
+  const models = fetchSnowfallModels(stations);
   let response: Response;
   try {
     response = await fetch(buildForecastUrl(stations), {
@@ -267,5 +331,7 @@ export async function fetchForecast(stations: Station[]): Promise<ForecastBundle
   } catch {
     throw new ApiError('invalid', 'Réponse illisible du serveur météo');
   }
-  return parseForecastResponse(json, stations, new Date());
+  const bundle = parseForecastResponse(json, stations, new Date());
+  const modelsJson = await models;
+  return modelsJson ? addSnowfallModels(bundle, modelsJson) : bundle;
 }

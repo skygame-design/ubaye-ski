@@ -145,8 +145,8 @@ function visibleSummaries(): StationSummary[] | null {
 
 /** Alertes poudreuse du moment (vide si elles sont désactivées). */
 function currentAlerts(summaries: StationSummary[]): PowderAlert[] {
-  const { enabled, thresholdCm } = state.settings.alerts;
-  return enabled ? findPowderAlerts(summaries, thresholdCm) : [];
+  const { enabled, thresholdCm, requireAgreement } = state.settings.alerts;
+  return enabled ? findPowderAlerts(summaries, thresholdCm, requireAgreement) : [];
 }
 
 /** Met à jour les notifications programmées (APK) selon les prévisions et les réglages. */
@@ -309,6 +309,12 @@ function onSettingsInput(input: HTMLInputElement): void {
     }
     hint.textContent = '';
     updateSettings({ ...current, hiddenStations: hidden });
+    syncNotifications();
+    return;
+  }
+
+  if (input.name === 'alerts.requireAgreement') {
+    updateSettings({ ...current, alerts: { ...current.alerts, requireAgreement: input.checked } });
     syncNotifications();
     return;
   }

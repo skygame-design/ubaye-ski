@@ -55,6 +55,11 @@ export interface DayForecast {
   gustMax: number | null;
   /** Direction dominante du vent : d'où il vient, en degrés (0 = nord, 90 = est…). */
   windDirection: number | null;
+  /**
+   * Neige fraîche prévue par chaque modèle (cm), pour juger de la fiabilité de la prévision :
+   * { meteofrance_seamless: 22, ecmwf_ifs025: 30, icon_seamless: 18 }. Absent de l'historique.
+   */
+  snowfallModels?: Record<string, number | null>;
   /** Durée d'ensoleillement (heures). */
   sunshineHours: number | null;
   // Valeurs suivantes calculées à partir des données horaires, sur les heures de ski (9 h-17 h).

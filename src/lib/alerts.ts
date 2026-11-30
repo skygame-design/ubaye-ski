@@ -1,5 +1,6 @@
 // Alertes poudreuse : repérer les chutes de neige annoncées et planifier les notifications.
 // Fonctions pures (sans appel au système), testées dans alerts.test.ts.
+import { agreementText, snowConsensus, type Agreement } from './consensus';
 import type { StationSummary } from './summary';
 
 /** Un endroit où la chute annoncée atteint le seuil. */
@@ -7,6 +8,8 @@ export interface PowderSpot {
   stationName: string;
   levelLabel: string;
   snowfall: number;
+  /** Accord des modèles AROME / ECMWF / ICON (null si inconnu, par exemple hors connexion). */
+  agreement: Agreement | null;
 }
 
 /** Une journée avec de la poudreuse annoncée, endroits triés du plus enneigé au moins enneigé. */
@@ -37,17 +40,28 @@ export interface NotifyTiming {
 export const DEFAULT_TIMING: NotifyTiming = { daysBefore: 1, hour: 18 };
 
 /** Journées (à venir) où au moins un endroit reçoit `thresholdCm` de neige fraîche ou plus. */
-export function findPowderAlerts(summaries: StationSummary[], thresholdCm: number): PowderAlert[] {
+/**
+ * Jours où la neige fraîche prévue atteint le seuil. Avec `requireAgreement`, les endroits où
+ * les modèles divergent (prévision incertaine) sont ignorés.
+ */
+export function findPowderAlerts(
+  summaries: StationSummary[],
+  thresholdCm: number,
+  requireAgreement = false,
+): PowderAlert[] {
   const byDate = new Map<string, PowderSpot[]>();
   for (const { station, days } of summaries) {
     for (const day of days) {
       for (const { level, day: forecast } of day.levels) {
         if (forecast.snowfall === null || forecast.snowfall < thresholdCm) continue;
+        const agreement = snowConsensus(forecast.snowfallModels)?.agreement ?? null;
+        if (requireAgreement && agreement === 'uncertain') continue;
         const spots = byDate.get(day.date) ?? [];
         spots.push({
           stationName: station.name,
           levelLabel: level.label,
           snowfall: forecast.snowfall,
+          agreement,
         });
         byDate.set(day.date, spots);
       }
@@ -74,7 +88,8 @@ function longDay(date: string): string {
 
 /** Texte d'un endroit : « Pra Loup (Haut du domaine) : 32 cm ». */
 export function spotText(spot: PowderSpot): string {
-  return `${spot.stationName} (${spot.levelLabel}) : ${Math.round(spot.snowfall * 10) / 10} cm`;
+  const confidence = spot.agreement ? ` (${agreementText(spot.agreement)})` : '';
+  return `${spot.stationName} (${spot.levelLabel}) : ${Math.round(spot.snowfall * 10) / 10} cm${confidence}`;
 }
 
 export function notificationText(alert: PowderAlert): { title: string; body: string } {

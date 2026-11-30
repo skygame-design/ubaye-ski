@@ -2,6 +2,7 @@
 // (Jour heure par heure, Semaine, Mois, Année). Les données sont préparées par compareData.ts.
 import Chart from 'chart.js/auto';
 import type { ChartConfiguration, ChartDataset } from 'chart.js';
+import { snowConsensus } from '../lib/consensus';
 import type { ScoredDay } from '../lib/periods';
 import type { HourForecast } from '../lib/types';
 import { convertTemperature, convertWind, temperatureSymbol, windSymbol } from '../lib/units';
@@ -59,6 +60,22 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 export function daySpecs(units: Units, period: Period): ChartSpec<ScoredDay>[] {
   const temp = (c: number) => round1(convertTemperature(c, units.temperature));
   const perWeek = period === 'year';
+  // Fourchette des modèles : seulement pour les prévisions (pas dans l'historique).
+  const modelsSpec: ChartSpec<ScoredDay>[] =
+    period === 'week'
+      ? [
+          {
+            id: 'models',
+            title: 'Neige fraîche – fourchette des modèles AROME, ECMWF, ICON (min → max)',
+            unit: 'cm',
+            type: 'bar',
+            value: (l) => {
+              const c = snowConsensus(l.day.snowfallModels);
+              return c ? [c.min, c.max] : null;
+            },
+          },
+        ]
+      : [];
   return [
     {
       id: 'score',
@@ -74,6 +91,7 @@ export function daySpecs(units: Units, period: Period): ChartSpec<ScoredDay>[] {
       type: 'bar',
       value: (l) => l.day.snowfall,
     },
+    ...modelsSpec,
     {
       id: 'depth',
       title: perWeek ? 'Neige au sol (moyenne)' : 'Neige au sol',
@@ -245,8 +263,12 @@ export function mountCompareCharts<T>(
         pointBorderColor: surface,
         pointBorderWidth: 1,
         borderRadius: 4,
-        // Ordre de dessin : la courbe la plus fine au-dessus (ordre le plus petit).
-        order: STATION_STYLES.length - 1 - (series.colorIndex % STATION_STYLES.length),
+        // Courbes : la plus fine dessinée au-dessus (ordre le plus petit). Barres : ordre normal
+        // (sinon les stations seraient affichées à l'envers dans chaque groupe de barres).
+        order:
+          spec.type === 'line'
+            ? STATION_STYLES.length - 1 - (series.colorIndex % STATION_STYLES.length)
+            : 0,
         ...(spec.type === 'bar' ? { borderColor: surface } : {}),
         spanGaps: true,
       };

@@ -18,7 +18,14 @@ export interface Settings {
    * Alertes poudreuse : activées ou non, chute de neige minimale (cm) qui les déclenche,
    * et moment de la notification (nombre de jours avant le jour de poudreuse, heure).
    */
-  alerts: { enabled: boolean; thresholdCm: number; daysBefore: number; hour: number };
+  alerts: {
+    enabled: boolean;
+    thresholdCm: number;
+    daysBefore: number;
+    hour: number;
+    /** Ne prévenir que si les modèles AROME / ECMWF / ICON sont d'accord. */
+    requireAgreement: boolean;
+  };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,7 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   hiddenStations: [],
   units: { temperature: 'celsius', wind: 'kmh' },
-  alerts: { enabled: false, thresholdCm: 20, daysBefore: 1, hour: 18 },
+  alerts: { enabled: false, thresholdCm: 20, daysBefore: 1, hour: 18, requireAgreement: false },
 };
 
 /** Bornes des curseurs de réglage (en points). */
@@ -97,6 +104,7 @@ export function parseSettings(raw: unknown): Settings {
       thresholdCm: clampInt(alertsIn.thresholdCm, ALERT_THRESHOLD_RANGE, alertDefaults.thresholdCm),
       daysBefore: clampInt(alertsIn.daysBefore, ALERT_DAYS_BEFORE_RANGE, alertDefaults.daysBefore),
       hour: clampInt(alertsIn.hour, ALERT_HOUR_RANGE, alertDefaults.hour),
+      requireAgreement: alertsIn.requireAgreement === true,
     },
   };
 }

@@ -819,3 +819,13 @@ details summary {
   height: auto;
   margin-bottom: 8px;
 }
+
+/* Ligne « modèles » (consolidation AROME / ECMWF / ICON). */
+.facts .models-line {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+}
+
+.models-line.uncertain strong {
+  color: var(--score-1-bg);
+}

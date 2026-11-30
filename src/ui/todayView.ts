@@ -1,6 +1,7 @@
 // Écran « Aujourd'hui » : score de chaque station, résumé météo, meilleure option du jour.
 import { spotText, type PowderAlert } from '../lib/alerts';
 import type { BraSummary } from '../lib/bra';
+import { agreementText, consensusValuesText, snowConsensus } from '../lib/consensus';
 import type { ScoreDetail } from '../lib/score';
 import type { Correction } from '../lib/snowCorrection';
 import { riskBadge } from './avalancheView';
@@ -38,6 +39,17 @@ function renderDetailRow(detail: ScoreDetail, units: Units): string {
   return `<tr><td>${detail.label}</td><td>${value}</td><td class="num">${points} / ${max}</td></tr>`;
 }
 
+/**
+ * Ligne « modèles » : neige fraîche prévue par AROME, ECMWF et ICON, et leur accord.
+ * Affichée seulement si au moins un modèle prévoit de la neige (≥ 1 cm).
+ */
+function modelsLine(models: Record<string, number | null> | undefined): string {
+  const consensus = snowConsensus(models);
+  if (!consensus || consensus.max < 1) return '';
+  const icon = consensus.agreement === 'agree' ? '✔' : '⚠';
+  return `<li class="models-line ${consensus.agreement}">🧮 ${consensusValuesText(consensus)} · <strong>${icon} ${agreementText(consensus.agreement)}</strong></li>`;
+}
+
 /** Données Météo-France pour l'écran : bulletins par massif et recalages de la neige au sol. */
 export interface AvalancheInfo {
   bulletins: Record<string, BraSummary | null>;
@@ -64,6 +76,7 @@ function renderLevel(
             ? ' <abbr title="Recalée sur l’épaisseur mesurée par Météo-France">✓ MF</abbr>'
             : ''
         }</li>
+        ${modelsLine(day.snowfallModels)}
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
         <li>🔆 ${show(day.sunshineHours, 'h', 1)} de soleil</li>
       </ul>

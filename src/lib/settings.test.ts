@@ -46,14 +46,18 @@ describe('parseSettings', () => {
       thresholdCm: 20,
       daysBefore: 1,
       hour: 18,
+      requireAgreement: false,
     });
     expect(
       parseSettings({ alerts: { enabled: true, thresholdCm: 35, daysBefore: 2, hour: 7 } }).alerts,
-    ).toEqual({ enabled: true, thresholdCm: 35, daysBefore: 2, hour: 7 });
+    ).toEqual({ enabled: true, thresholdCm: 35, daysBefore: 2, hour: 7, requireAgreement: false });
     expect(
       parseSettings({ alerts: { enabled: 'oui', thresholdCm: 500, daysBefore: 9, hour: 3 } })
         .alerts,
-    ).toEqual({ enabled: false, thresholdCm: 60, daysBefore: 3, hour: 6 });
+    ).toEqual({ enabled: false, thresholdCm: 60, daysBefore: 3, hour: 6, requireAgreement: false });
+    expect(parseSettings({ alerts: { requireAgreement: true } }).alerts.requireAgreement).toBe(
+      true,
+    );
     expect(parseSettings({ alerts: { thresholdCm: 1 } }).alerts.thresholdCm).toBe(5);
   });
 });

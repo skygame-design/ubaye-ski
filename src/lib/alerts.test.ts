@@ -74,6 +74,28 @@ describe('findPowderAlerts', () => {
   });
 });
 
+describe('accord des modèles', () => {
+  /** Station dont la journée du 2 mars a 30 cm, avec des modèles d'accord ou non. */
+  function withModels(models: Record<string, number | null>) {
+    const summary = station('Pra Loup', [0, 0, 0], [0, 30, 0]);
+    summary.days[1].levels[1].day.snowfallModels = models;
+    return [summary];
+  }
+  const agree = { meteofrance_seamless: 28, ecmwf_ifs025: 31, icon_seamless: 27 };
+  const disagree = { meteofrance_seamless: 5, ecmwf_ifs025: 30, icon_seamless: 10 };
+
+  it('indique l’accord des modèles dans le texte', () => {
+    const [alert] = findPowderAlerts(withModels(agree), 20);
+    expect(notificationText(alert).body).toBe('Pra Loup (Haut) : 30 cm (modèles d’accord)');
+  });
+
+  it('option « seulement si les modèles sont d’accord »', () => {
+    expect(findPowderAlerts(withModels(disagree), 20, true)).toEqual([]);
+    expect(findPowderAlerts(withModels(disagree), 20, false)).toHaveLength(1);
+    expect(findPowderAlerts(withModels(agree), 20, true)).toHaveLength(1);
+  });
+});
+
 describe('textes des notifications', () => {
   it('titre avec la date, et au plus 3 endroits', () => {
     const [alert] = findPowderAlerts(summaries, 20);
@@ -89,7 +111,7 @@ describe('textes des notifications', () => {
 describe('planNotifications', () => {
   const alert = (date: string): PowderAlert => ({
     date,
-    spots: [{ stationName: 'Pra Loup', levelLabel: 'Haut', snowfall: 30 }],
+    spots: [{ stationName: 'Pra Loup', levelLabel: 'Haut', snowfall: 30, agreement: null }],
   });
   const now = new Date('2027-02-27T10:00:00');
 
