@@ -36,6 +36,8 @@ android/captures/
 *.apk
 *.aab
 *.keystore
+# Exception : clé de debug fixe de l'APK (non secrète, voir android/app/build.gradle)
+!android/app/debug.keystore
 *.jks
 
 # Tests
