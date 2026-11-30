@@ -153,4 +153,4 @@ Après chaque phase : tests, commit, push, résumé.
 - [x] Phase 4 — PWA hors-ligne (vite-plugin-pwa, manifeste + service worker Workbox, icônes provisoires, installabilité et démarrage hors-ligne vérifiés sous /ubaye-ski/)
 - [x] Phase 5 — GitHub Pages (dépôt passé en public, workflow `deploy.yml` tests+lint+build+deploy, en ligne sur https://skygame-design.github.io/ubaye-ski/ : vraies données, installable, hors-ligne vérifiés)
 - [x] Phase 6 — APK Android (Capacitor 8, `fr.ubayeski.app`, workflow `android.yml` Java 21, Release `apk-latest` au lien fixe, clé de debug fixe vérifiée dans l'APK ; test sur tablette à confirmer)
-- [ ] Phase 7 — Finitions
+- [x] Phase 7 — Finitions (écran Réglages : poids, pénalités, stations, unités °C/°F km/h–m/s, enregistrés localement ; icône et écran de démarrage APK ; README complet ; issues #1 à #5 pour les évolutions ; 53 tests)
