@@ -1,12 +1,33 @@
-/* Styles de base, mobile-first. */
+/* Styles de l'application, mobile-first (pensés pour une tablette en portrait et paysage). */
+
+/* ---------- Couleurs (mode clair) ---------- */
 :root {
+  color-scheme: light;
   --bg: #f4f7fa;
   --surface: #ffffff;
   --text: #1a2633;
   --muted: #5b6b7a;
+  --grid: #e3e8ee;
   --accent: #0b3d5c;
   --on-accent: #ffffff;
+  --header-bg: #0b3d5c;
+  --header-fg: #ffffff;
   --error: #b3261e;
+  /* Une couleur fixe par station (ordre de stations.json), validée pour les daltoniens. */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  /* Dégradé des scores : une seule teinte, du clair (mauvais) au foncé (excellent). */
+  --score-1-bg: #cce3fd;
+  --score-1-fg: #0e3d7e;
+  --score-2-bg: #9dc8f7;
+  --score-2-fg: #0e3d7e;
+  --score-3-bg: #6aabf1;
+  --score-3-fg: #0b2447;
+  --score-4-bg: #2370cd;
+  --score-4-fg: #ffffff;
+  --score-5-bg: #0f4a96;
+  --score-5-fg: #ffffff;
   font-family:
     system-ui,
     -apple-system,
@@ -17,16 +38,39 @@
   background: var(--bg);
 }
 
+/* ---------- Couleurs (mode sombre) : choisies pour le fond sombre, pas inversées ---------- */
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --bg: #0f1720;
     --surface: #1a2430;
     --text: #e6edf3;
     --muted: #9aa8b5;
+    --grid: #2a3644;
     --accent: #7cc4f0;
     --on-accent: #0f1720;
+    --header-bg: #13324a;
+    --header-fg: #e6edf3;
     --error: #ff8a80;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    /* En sombre, le dégradé part du fond (mauvais) vers le clair (excellent). */
+    --score-1-bg: #223246;
+    --score-1-fg: #cfe0f2;
+    --score-2-bg: #0f4a96;
+    --score-2-fg: #ffffff;
+    --score-3-bg: #1b64be;
+    --score-3-fg: #ffffff;
+    --score-4-bg: #519ced;
+    --score-4-fg: #0b1726;
+    --score-5-bg: #9dc8f7;
+    --score-5-fg: #0b1726;
   }
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
@@ -34,64 +78,30 @@ body {
   background: var(--bg);
 }
 
-header {
+/* ---------- En-tête et onglets ---------- */
+.app-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 16px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--header-bg);
+  color: var(--header-fg);
 }
 
-header h1 {
+.app-header h1 {
   margin: 0;
   font-size: 1.5rem;
 }
 
-header p {
+.app-header p {
   margin: 4px 0 0;
   opacity: 0.85;
-}
-
-main {
-  padding: 16px;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
-  border-radius: 8px;
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-}
-
-th,
-td {
-  padding: 12px 8px;
-  text-align: left;
-  border-bottom: 1px solid color-mix(in srgb, var(--muted) 25%, transparent);
-}
-
-th {
-  color: var(--muted);
-  font-weight: 600;
   font-size: 0.9rem;
 }
 
-.meta {
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.error {
-  color: var(--error);
-}
-
-header button {
+button {
+  min-height: 44px;
   padding: 10px 16px;
   border: 1px solid currentColor;
   border-radius: 8px;
@@ -102,31 +112,374 @@ header button {
   cursor: pointer;
 }
 
-header button:disabled {
+button:disabled {
   opacity: 0.5;
 }
 
-.station {
-  margin-top: 24px;
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--grid);
 }
 
-.station h2 {
-  margin: 0 0 8px;
+nav a {
+  flex: 1;
+  padding: 14px 8px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+nav a[aria-current] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+main {
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.view-title {
+  margin: 8px 0 16px;
   font-size: 1.25rem;
 }
 
-.station h3 {
-  margin: 16px 0 8px;
-  font-size: 1rem;
+.view-title::first-letter {
+  text-transform: uppercase;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.error {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* ---------- Scores ---------- */
+.score-1 {
+  background: var(--score-1-bg);
+  color: var(--score-1-fg);
+}
+.score-2 {
+  background: var(--score-2-bg);
+  color: var(--score-2-fg);
+}
+.score-3 {
+  background: var(--score-3-bg);
+  color: var(--score-3-fg);
+}
+.score-4 {
+  background: var(--score-4-bg);
+  color: var(--score-4-fg);
+}
+.score-5 {
+  background: var(--score-5-bg);
+  color: var(--score-5-fg);
+}
+
+.score-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-badge.small {
+  min-width: 2.4em;
+  padding: 2px 6px;
+}
+
+.score-badge.large {
+  min-width: 2.2em;
+  padding: 6px 10px;
+  font-size: 1.6rem;
+}
+
+/* Pastille de couleur d'une station (rappel des graphiques). */
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--station-color);
+}
+.station-1 {
+  --station-color: var(--series-1);
+}
+.station-2 {
+  --station-color: var(--series-2);
+}
+.station-3 {
+  --station-color: var(--series-3);
+}
+
+/* ---------- Écran Aujourd'hui ---------- */
+.hero {
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+
+.hero-label {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+}
+
+.hero-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hero-body p {
+  margin: 0;
+}
+
+.hero-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.level {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--grid);
+}
+
+.level-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+
+.facts {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  font-size: 0.9rem;
+}
+
+details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (prefers-color-scheme: dark) {
+  details summary {
+    color: var(--accent);
+  }
+}
+
+.details-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.details-table td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--grid);
+}
+
+/* ---------- Écran Semaine ---------- */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.week-table {
+  width: 100%;
+  min-width: 700px;
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.week-table th {
+  padding: 8px 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-align: center;
+}
+
+.week-table th[scope='row'] {
+  text-align: left;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.week-table th.best-col {
+  color: var(--text);
+}
+
+.best-tag {
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.score-cell {
+  padding: 8px 4px;
+  border-radius: 8px;
+  text-align: center;
+  vertical-align: top;
+}
+
+.cell-score {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-icon {
+  display: block;
+}
+
+.cell-levels {
+  display: block;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.best-cell {
+  /* Cadre autour de la case (dans l'espace entre les cases), visible sur toutes les teintes. */
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.scale span {
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+/* ---------- Écran Comparateur ---------- */
+.view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.segmented {
+  display: flex;
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 0;
   color: var(--muted);
 }
 
-/* Le tableau défile horizontalement sur un écran étroit au lieu de déborder. */
-.table-wrap {
-  overflow-x: auto;
-  border-radius: 8px;
+.segmented button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
-.table-wrap table {
-  min-width: 560px;
+.charts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* Tablette en paysage : deux graphiques par ligne. */
+@media (min-width: 1000px) {
+  .charts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.chart-card {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.chart-card figcaption {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.chart-box {
+  position: relative;
+  height: 260px;
 }

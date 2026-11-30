@@ -28,6 +28,17 @@ npm run lint     # ESLint : détecte les erreurs probables
 npm run format   # Prettier : met en forme le code
 ```
 
+## Écrans
+
+| Écran           | Adresse        | Contenu                                                                                                  |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour, score et météo par station et altitude, « Pourquoi ce score ? »                |
+| **Semaine**     | `#semaine`     | Tableau des scores sur 7 jours, meilleur jour (★) par station                                            |
+| **Comparateur** | `#comparateur` | Graphiques Chart.js : score, neige fraîche, neige au sol, températures, rafales (bas ou haut du domaine) |
+
+Le code des écrans est dans `src/ui/` (un fichier par écran). Les calculs pour l'affichage
+(score de station, meilleurs choix) sont dans `src/lib/summary.ts`.
+
 ## Données
 
 - **Source** : API de prévisions Open-Meteo, interrogée en **un seul appel** pour toutes les

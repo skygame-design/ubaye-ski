@@ -1,0 +1,64 @@
+// Petites fonctions de mise en forme partagées par les écrans.
+
+/** Date du jour à Paris, au format AAAA-MM-JJ (comme les dates de l'API). */
+export function todayInParis(): string {
+  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+}
+
+/** Affiche une valeur arrondie avec son unité, ou « – » si elle manque. */
+export function show(value: number | null, unit: string, decimals = 0): string {
+  if (value === null) return '–';
+  const factor = 10 ** decimals;
+  return `${Math.round(value * factor) / factor}\u00a0${unit}`;
+}
+
+/** « sam. 27 févr. » */
+export function formatDay(isoDate: string): string {
+  return new Date(`${isoDate}T12:00:00`).toLocaleDateString('fr-FR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/** « samedi 27 février » */
+export function formatLongDay(isoDate: string): string {
+  return new Date(`${isoDate}T12:00:00`).toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+/** Icône et libellé d'un code météo WMO (utilisé par Open-Meteo). */
+export function weatherInfo(code: number | null): { icon: string; label: string } {
+  if (code === null) return { icon: '❔', label: 'Inconnu' };
+  if (code === 0) return { icon: '☀️', label: 'Ciel clair' };
+  if (code <= 2) return { icon: '🌤️', label: 'Peu nuageux' };
+  if (code === 3) return { icon: '☁️', label: 'Couvert' };
+  if (code === 45 || code === 48) return { icon: '🌫️', label: 'Brouillard' };
+  if (code >= 51 && code <= 57) return { icon: '🌦️', label: 'Bruine' };
+  if (code >= 61 && code <= 67) return { icon: '🌧️', label: 'Pluie' };
+  if (code >= 71 && code <= 77) return { icon: '🌨️', label: 'Neige' };
+  if (code >= 80 && code <= 82) return { icon: '🌦️', label: 'Averses' };
+  if (code === 85 || code === 86) return { icon: '🌨️', label: 'Averses de neige' };
+  if (code >= 95) return { icon: '⛈️', label: 'Orage' };
+  return { icon: '❔', label: `Code ${code}` };
+}
+
+/** Appréciation en mots d'un score. */
+export function scoreLabel(score: number): string {
+  if (score >= 80) return 'Excellent';
+  if (score >= 60) return 'Bon';
+  if (score >= 40) return 'Moyen';
+  if (score >= 20) return 'Médiocre';
+  return 'Mauvais';
+}
+
+/**
+ * Classe CSS de couleur d'un score (score-1 à score-5) : dégradé d'une seule teinte,
+ * du plus clair (mauvais) au plus foncé (excellent). Voir style.css.
+ */
+export function scoreClass(score: number): string {
+  return `score-${Math.min(5, Math.floor(score / 20) + 1)}`;
+}

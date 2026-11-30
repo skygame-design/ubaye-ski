@@ -1,75 +1,33 @@
-// Écran provisoire (Phases 1-2) : toutes les stations, avec cache et gestion d'erreurs.
-// Il sera remplacé par les vrais écrans (Aujourd'hui, Semaine, Comparateur) en Phase 3.
+// Point d'entrée de l'application : en-tête, onglets, chargement des données, choix de l'écran.
 import './style.css';
 import stationsData from './data/stations.json';
 import { loadForecast, type ForecastResult } from './lib/forecast';
-import { scoreLevel } from './lib/score';
-import type { DayForecast, LevelForecast, Station } from './lib/types';
+import { buildSummaries } from './lib/summary';
+import type { Station } from './lib/types';
+import { mountCompareCharts, renderCompare, type AltitudeChoice } from './ui/compareView';
+import { todayInParis } from './ui/format';
+import { renderToday } from './ui/todayView';
+import { renderWeek } from './ui/weekView';
 
 const stations = stationsData as Station[];
 
-/** Date du jour à Paris, au format AAAA-MM-JJ (comme les dates de l'API). */
-function todayInParis(): string {
-  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
-}
+/** Les écrans, repérés par l'adresse (#aujourdhui…) pour que le bouton Retour fonctionne. */
+const VIEWS = [
+  { hash: '#aujourdhui', label: 'Aujourd’hui' },
+  { hash: '#semaine', label: 'Semaine' },
+  { hash: '#comparateur', label: 'Comparateur' },
+] as const;
 
-/** Affiche une valeur numérique ou « – » si elle manque. */
-function show(value: number | null, unit: string): string {
-  return value === null ? '–' : `${Math.round(value * 10) / 10} ${unit}`;
-}
+/** État de l'application (tout ce qui peut changer pendant l'utilisation). */
+const state: {
+  result: ForecastResult | null;
+  altitude: AltitudeChoice;
+  /** Nettoyage de l'écran précédent (destruction des graphiques). */
+  cleanup: (() => void) | null;
+} = { result: null, altitude: 'high', cleanup: null };
 
-function formatDay(isoDate: string): string {
-  return new Date(`${isoDate}T12:00:00`).toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
-}
-
-function renderRow(day: DayForecast, score: number): string {
-  return `
-    <tr>
-      <td>${formatDay(day.date)}</td>
-      <td><strong>${score}</strong></td>
-      <td>${show(day.snowfall, 'cm')}</td>
-      <td>${show(day.snowDepth, 'cm')}</td>
-      <td>${show(day.tempMin, '°')} / ${show(day.tempMax, '°')}</td>
-      <td>${show(day.gustMax, 'km/h')}</td>
-      <td>${show(day.freezingLevelMax === null ? null : Math.round(day.freezingLevelMax), 'm')}</td>
-    </tr>`;
-}
-
-function renderLevel(station: Station, forecast: LevelForecast): string {
-  const level = station.levels.find((l) => l.id === forecast.levelId);
-  const today = todayInParis();
-  const scores = scoreLevel(forecast);
-  const rows = forecast.days
-    .map((day, i) => ({ day, score: scores[i].score }))
-    .filter(({ day }) => day.date >= today)
-    .map(({ day, score }) => renderRow(day, score))
-    .join('');
-  return `
-    <h3>${level?.label ?? forecast.levelId} · ${forecast.elevation} m</h3>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Jour</th><th>Score</th><th>Neige fraîche</th><th>Au sol</th><th>Min / Max</th><th>Rafales</th><th>Iso 0 °C</th></tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>`;
-}
-
-function renderForecasts(result: ForecastResult): string {
-  if (!result.bundle) return '';
-  return stations
-    .map((station) => {
-      const levels = result.bundle!.forecasts.filter((f) => f.stationId === station.id);
-      return `<section class="station"><h2>${station.name}</h2>${levels
-        .map((forecast) => renderLevel(station, forecast))
-        .join('')}</section>`;
-    })
-    .join('');
+function currentHash(): string {
+  return VIEWS.some((v) => v.hash === location.hash) ? location.hash : VIEWS[0].hash;
 }
 
 /** Bandeau d'état : date du relevé, origine des données, erreur éventuelle. */
@@ -87,36 +45,80 @@ function renderStatus(result: ForecastResult): string {
     const fallback = result.bundle
       ? 'Affichage des dernières données connues.'
       : 'Aucune donnée enregistrée pour l’instant.';
-    parts.push(`<p class="error">${result.error.message}. ${fallback}</p>`);
+    parts.push(`<p class="error" role="alert">${result.error.message}. ${fallback}</p>`);
   }
   return parts.join('');
 }
 
+/** Affiche l'écran courant à partir des données déjà chargées (sans rappeler l'API). */
+function renderView(): void {
+  const content = document.querySelector<HTMLElement>('#content')!;
+  const hash = currentHash();
+  document.querySelectorAll<HTMLAnchorElement>('nav a').forEach((link) => {
+    link.toggleAttribute('aria-current', link.hash === hash);
+  });
+
+  state.cleanup?.();
+  state.cleanup = null;
+
+  const bundle = state.result?.bundle;
+  if (!bundle) {
+    content.innerHTML = '';
+    return;
+  }
+  const today = todayInParis();
+  const summaries = buildSummaries(stations, bundle, today);
+
+  if (hash === '#semaine') {
+    content.innerHTML = renderWeek(summaries);
+  } else if (hash === '#comparateur') {
+    content.innerHTML = renderCompare(state.altitude);
+    state.cleanup = mountCompareCharts(summaries, state.altitude);
+  } else {
+    content.innerHTML = renderToday(summaries, today);
+  }
+}
+
 async function refresh(force: boolean): Promise<void> {
   const status = document.querySelector<HTMLElement>('#status')!;
-  const content = document.querySelector<HTMLElement>('#content')!;
   const button = document.querySelector<HTMLButtonElement>('#refresh')!;
   button.disabled = true;
   status.innerHTML = '<p class="meta">Chargement des prévisions…</p>';
 
-  const result = await loadForecast(stations, { force });
-  status.innerHTML = renderStatus(result);
-  content.innerHTML = renderForecasts(result);
+  state.result = await loadForecast(stations, { force });
+  status.innerHTML = renderStatus(state.result);
+  renderView();
   button.disabled = false;
 }
 
 function main(): void {
   const app = document.querySelector<HTMLDivElement>('#app')!;
+  const tabs = VIEWS.map((v) => `<a href="${v.hash}">${v.label}</a>`).join('');
   app.innerHTML = `
-    <header>
-      <div><h1>Ubaye Ski</h1><p>Prévisions neige et météo</p></div>
+    <header class="app-header">
+      <div><h1>Ubaye Ski</h1><p>Neige et météo · Pra Loup, Le Sauze, Barcelonnette</p></div>
       <button id="refresh" type="button">Actualiser</button>
     </header>
+    <nav aria-label="Écrans">${tabs}</nav>
     <main>
       <div id="status"></div>
       <div id="content"></div>
     </main>`;
+
   document.querySelector('#refresh')!.addEventListener('click', () => refresh(true));
+  window.addEventListener('hashchange', renderView);
+
+  // Choix de l'altitude dans le comparateur (boutons créés dynamiquement).
+  document.querySelector('#content')!.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-altitude]');
+    if (!button) return;
+    state.altitude = button.dataset.altitude as AltitudeChoice;
+    renderView();
+  });
+
+  // Les couleurs des graphiques dépendent du thème : on redessine s'il change.
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderView);
+
   refresh(false);
 }
 
