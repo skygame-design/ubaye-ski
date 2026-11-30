@@ -42,3 +42,6 @@ android/captures/
 
 # Tests
 coverage
+
+# Bulletins d’avalanche : téléchargés à chaque publication du site (non enregistrés)
+public/bra/

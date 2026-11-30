@@ -28,6 +28,8 @@ export interface Station {
   sectors?: Sector[];
   /** Plan des pistes (facultatif) : image affichée dans l'appli et PDF d'origine. */
   pisteMap?: { image: string; pdf: string };
+  /** Massif du bulletin d'avalanche Météo-France (facultatif) : « ubaye ». */
+  avalancheMassif?: string;
 }
 
 /**

@@ -7,6 +7,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # Chaque jour vers 17 h 40 (heure de Paris en hiver) : récupère le bulletin d'avalanche
+    # que Météo-France publie vers 16 h pour le lendemain.
+    - cron: '41 16 * * *'
 
 # Droits minimum nécessaires pour publier sur Pages.
 permissions:
@@ -39,6 +43,13 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # Bulletin d'avalanche Météo-France (sans clé) : PDF, images et résumé dans public/bra/.
+      # Hors saison ou en cas d'erreur, l'appli affiche « pas de bulletin » (le site est publié).
+      - name: Bulletin d'avalanche (Météo-France)
+        run: |
+          command -v pdftoppm >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          node scripts/update-bra.mjs
 
       - name: Compilation
         run: npm run build

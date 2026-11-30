@@ -4,3 +4,4 @@ android
 coverage
 package-lock.json
 scripts
+src/lib/fixtures
