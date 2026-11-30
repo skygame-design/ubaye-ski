@@ -73,8 +73,8 @@ export function scoreLabel(score: number): string {
 }
 
 /**
- * Classe CSS de couleur d'un score (score-1 à score-5) : dégradé d'une seule teinte,
- * du plus clair (mauvais) au plus foncé (excellent). Voir style.css.
+ * Classe CSS de couleur d'un score (score-1 à score-5) : échelle orange (mauvais) → gris
+ * (moyen) → bleu (excellent), lisible par les daltoniens. Voir style.css.
  */
 export function scoreClass(score: number): string {
   return `score-${Math.min(5, Math.floor(score / 20) + 1)}`;

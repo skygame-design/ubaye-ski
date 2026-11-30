@@ -31,6 +31,10 @@ station et par altitude, expliqué critère par critère.
 | **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine   |
 | **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos |
 
+- **Couleurs des scores** (Semaine, badges) : orange = mauvais/médiocre, gris = moyen, bleu =
+  bon/excellent. Échelle choisie pour rester lisible avec un daltonisme (écart de couleur ≥ 14
+  entre niveaux voisins en vision protan, deutan et tritan simulée) ; le score est toujours
+  écrit en chiffres.
 - **Actualiser** recharge les prévisions. Sinon, elles sont réutilisées pendant 30 minutes.
 - Sans réseau, l'appli affiche les dernières prévisions enregistrées (« données enregistrées »).
 - Les réglages sont enregistrés sur l'appareil et s'appliquent à tous les écrans.
