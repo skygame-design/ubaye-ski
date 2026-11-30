@@ -69,7 +69,7 @@ const MONTHS = [
 
 /** Texte nettoyé : sans caractères invisibles, espaces normalisés. */
 function clean(text: string): string {
-  return text.replace(/﻿/g, '').replace(/[ \t]+/g, ' ');
+  return text.replace(/\ufeff/g, '').replace(/[ \t]+/g, ' ');
 }
 
 /** Plus fort indice cité dans une phrase (« … limité, plus bas indice marqué. » → 3). */

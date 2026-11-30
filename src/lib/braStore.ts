@@ -21,11 +21,11 @@ export async function loadBra(
   storage: KeyValueStorage = localStorage,
   now: Date = new Date(),
 ): Promise<BraSummary | null> {
-  let stored: { fetchedAt: string; summary: BraSummary } | null = null;
+  let stored: { fetchedAt: string; summary: BraSummary } | null;
   try {
     stored = JSON.parse(storage.getItem(storageKey(massif)) ?? 'null');
   } catch {
-    stored = null;
+    stored = null; // copie locale illisible : on l'ignore
   }
   if (stored && now.getTime() - new Date(stored.fetchedAt).getTime() < MAX_AGE_MS) {
     return stored.summary;
