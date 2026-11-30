@@ -84,6 +84,38 @@ ensuite en plein écran, comme une application normale.
 - Relancer à la main : **Actions** → **Déploiement GitHub Pages** → **Run workflow**.
 - Réglage nécessaire (une seule fois) : **Settings** → **Pages** → **Source : GitHub Actions**.
 
+## Application Android (APK)
+
+L'APK est compilé par GitHub Actions (aucun outil Android n'est nécessaire sur la tablette).
+
+- **Téléchargement direct (toujours la dernière version)** :
+  https://github.com/skygame-design/ubaye-ski/releases/download/apk-latest/ubaye-ski.apk
+- Page de la Release : https://github.com/skygame-design/ubaye-ski/releases/tag/apk-latest
+
+**Installer sur la tablette** :
+
+1. Ouvrir le lien de téléchargement dans Chrome ; confirmer le téléchargement si Chrome avertit
+   que le fichier peut être dangereux (c'est normal pour un APK hors Play Store).
+2. Ouvrir le fichier téléchargé (notification, ou appli **Mes fichiers** → **Téléchargements**).
+3. La première fois, Android demande d'autoriser l'installation d'applications inconnues :
+   **Paramètres** → autoriser pour **Chrome** (ou **Mes fichiers**) → revenir → **Installer**.
+4. Play Protect peut afficher « Application inconnue » : **Plus de détails** →
+   **Installer quand même**.
+
+Une nouvelle version s'installe par-dessus l'ancienne de la même façon (même clé de signature).
+
+**Fonctionnement** :
+
+- `capacitor.config.ts` : identifiant `fr.ubayeski.app`, nom « Ubaye Ski », site dans `dist/`.
+- `android/` : projet Android généré par Capacitor (`npx cap add android`).
+- `.github/workflows/android.yml` : à chaque push sur `main` → tests, `npm run build`,
+  `npx cap sync android`, Java 21, `./gradlew assembleDebug`, puis publication de l'APK dans la
+  Release `apk-latest` (remplacée à chaque fois) et en artefact du workflow.
+- Le numéro de version (`1.0.N`) est le numéro de compilation GitHub Actions.
+- `android/app/debug.keystore` : clé de **debug** volontairement committée (mot de passe public
+  `android`), pour que chaque APK puisse remplacer le précédent. Elle ne permet pas de publier
+  sur le Play Store.
+
 ## Score de journée de ski (0 à 100)
 
 Calculé par `src/lib/score.ts`, réglable dans `src/config/scoreConfig.ts`.
