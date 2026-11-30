@@ -67,11 +67,26 @@ export interface DayForecast {
 }
 
 /** Prévisions pour une altitude d'une station. */
+/** Valeurs d'une heure (vue « Jour » du comparateur). */
+export interface HourForecast {
+  /** Date et heure locales au format AAAA-MM-JJTHH:00. */
+  time: string;
+  temperature: number | null;
+  /** Neige tombée pendant l'heure (cm). */
+  snowfall: number | null;
+  /** Rafales (km/h). */
+  gust: number | null;
+  /** Couverture nuageuse (%). */
+  cloudCover: number | null;
+}
+
 export interface LevelForecast {
   stationId: string;
   levelId: string;
   elevation: number;
   days: DayForecast[];
+  /** Détail heure par heure (absent des données d'historique). */
+  hours?: HourForecast[];
 }
 
 /** Ensemble des prévisions, avec la date du relevé. */

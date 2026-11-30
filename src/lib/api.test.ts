@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, buildForecastUrl, fetchForecast, parseForecastResponse } from './api';
+import {
+  ApiError,
+  buildForecastUrl,
+  buildHistoryUrl,
+  fetchForecast,
+  parseForecastResponse,
+} from './api';
 import { makeLocation, TEST_STATIONS } from './testFixtures';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -12,6 +18,16 @@ describe('buildForecastUrl', () => {
     expect(url.searchParams.get('timezone')).toBe('Europe/Paris');
     expect(url.searchParams.get('daily')).toContain('snowfall_sum');
     expect(url.searchParams.get('hourly')).toContain('freezing_level_height');
+  });
+});
+
+describe('buildHistoryUrl', () => {
+  it('interroge l’archive entre deux dates, sans le détail horaire de la vue Jour', () => {
+    const url = new URL(buildHistoryUrl(TEST_STATIONS, '2026-01-01', '2026-01-31'));
+    expect(url.origin).toBe('https://historical-forecast-api.open-meteo.com');
+    expect(url.searchParams.get('start_date')).toBe('2026-01-01');
+    expect(url.searchParams.get('end_date')).toBe('2026-01-31');
+    expect(url.searchParams.get('hourly')).not.toContain('temperature_2m');
   });
 });
 
@@ -41,6 +57,22 @@ describe('parseForecastResponse', () => {
     expect(day.visibilityMin).toBe(2000);
     expect(day.freezingLevelMax).toBe(1800);
     expect(day.windDirection).toBe(315);
+  });
+
+  it('garde le détail heure par heure pour la vue Jour', () => {
+    const [forecast] = parseForecastResponse(
+      [makeLocation()],
+      [TEST_STATIONS[1]],
+      fetchedAt,
+    ).forecasts;
+    expect(forecast.hours).toHaveLength(24);
+    expect(forecast.hours![10]).toEqual({
+      time: '2027-02-27T10:00',
+      temperature: -4,
+      snowfall: 1.4,
+      gust: 30,
+      cloudCover: 40,
+    });
   });
 
   it('accepte un objet seul (cas d’une unique altitude)', () => {

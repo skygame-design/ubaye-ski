@@ -1,0 +1,68 @@
+# Historique des données : chaque nuit, ajoute les derniers jours dans public/history/AAAA.json,
+# puis republie le site pour que l'appli (site et APK) puisse les lire.
+# Lancement manuel possible (onglet Actions → « Historique des données » → Run workflow), avec
+# une période, par exemple pour remplir l'année passée.
+name: Historique des données
+
+on:
+  schedule:
+    # Chaque nuit à 4 h 17 UTC (5 h 17 à Paris en hiver).
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 'Date de début (AAAA-MM-JJ). Vide = les 3 derniers jours.'
+        required: false
+      end:
+        description: 'Date de fin (AAAA-MM-JJ). Vide = hier.'
+        required: false
+
+# contents: write pour enregistrer les fichiers, actions: write pour relancer le déploiement.
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: history
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Mise à jour de l'historique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Les dates passent par des variables d'environnement (jamais directement dans le script).
+      - name: Récupération des données (Open-Meteo)
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: node scripts/update-history.mjs "$START" "$END"
+
+      - name: Enregistrement dans le dépôt
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/history
+          if git diff --cached --quiet; then
+            echo "Aucune nouvelle donnée."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Historique : mise à jour du $(date -u +%Y-%m-%d)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # Un commit fait par ce workflow ne relance pas les autres : on relance le déploiement.
+      - name: Republication du site
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main

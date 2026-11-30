@@ -57,6 +57,9 @@ export function makeLocation() {
       cloud_cover: hourlySeries(40, 100),
       visibility: hourlySeries(2000, 100),
       freezing_level_height: hourlySeries(1800, 3000),
+      temperature_2m: hourlySeries(-4, -9),
+      snowfall: hourlySeries(1.4, 0),
+      wind_gusts_10m: hourlySeries(30, 12),
     },
   };
 }

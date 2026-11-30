@@ -1,10 +1,13 @@
 // Module d'accès à l'API Open-Meteo : construction de l'URL, appel réseau, décodage.
 // Documentation : https://open-meteo.com/en/docs
-import type { DayForecast, ForecastBundle, LevelForecast, Station } from './types';
+import type { DayForecast, ForecastBundle, HourForecast, LevelForecast, Station } from './types';
 
 export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
-const DAILY_VARIABLES = [
+/** Prévisions passées (archive des modèles), pour l'historique : mêmes variables. */
+export const HISTORICAL_URL = 'https://historical-forecast-api.open-meteo.com/v1/forecast';
+
+export const DAILY_VARIABLES = [
   'weather_code',
   'snowfall_sum',
   'precipitation_sum',
@@ -17,7 +20,16 @@ const DAILY_VARIABLES = [
   'sunshine_duration',
 ];
 
-const HOURLY_VARIABLES = ['snow_depth', 'cloud_cover', 'visibility', 'freezing_level_height'];
+/** Variables horaires résumées en valeurs du jour (heures de ski). */
+export const HOURLY_VARIABLES = [
+  'snow_depth',
+  'cloud_cover',
+  'visibility',
+  'freezing_level_height',
+];
+
+/** Variables horaires en plus pour la vue « Jour » (prévisions seulement, pas l'historique). */
+const HOURLY_DETAIL_VARIABLES = ['temperature_2m', 'snowfall', 'wind_gusts_10m'];
 
 /** Heures de ski utilisées pour résumer les données horaires (9 h à 17 h inclus). */
 const SKI_HOURS = { first: 9, last: 17 };
@@ -56,19 +68,39 @@ function listPoints(stations: Station[]): Point[] {
  * Open-Meteo accepte des listes de coordonnées séparées par des virgules.
  */
 export function buildForecastUrl(stations: Station[]): string {
-  const points = listPoints(stations);
   const params = new URLSearchParams({
-    latitude: points.map((p) => p.station.latitude).join(','),
-    longitude: points.map((p) => p.station.longitude).join(','),
-    elevation: points.map((p) => p.elevation).join(','),
+    ...pointParams(stations),
     daily: DAILY_VARIABLES.join(','),
-    hourly: HOURLY_VARIABLES.join(','),
+    hourly: [...HOURLY_VARIABLES, ...HOURLY_DETAIL_VARIABLES].join(','),
     timezone: 'Europe/Paris',
     // La veille sert au calcul « neige tombée hier » du score.
     past_days: '1',
     forecast_days: '7',
   });
   return `${FORECAST_URL}?${params}`;
+}
+
+/** Coordonnées et altitudes de tous les points, au format attendu par Open-Meteo. */
+function pointParams(stations: Station[]): Record<string, string> {
+  const points = listPoints(stations);
+  return {
+    latitude: points.map((p) => p.station.latitude).join(','),
+    longitude: points.map((p) => p.station.longitude).join(','),
+    elevation: points.map((p) => p.elevation).join(','),
+  };
+}
+
+/** URL de l'historique (prévisions passées) entre deux dates incluses (AAAA-MM-JJ). */
+export function buildHistoryUrl(stations: Station[], startDate: string, endDate: string): string {
+  const params = new URLSearchParams({
+    ...pointParams(stations),
+    daily: DAILY_VARIABLES.join(','),
+    hourly: HOURLY_VARIABLES.join(','),
+    timezone: 'Europe/Paris',
+    start_date: startDate,
+    end_date: endDate,
+  });
+  return `${HISTORICAL_URL}?${params}`;
 }
 
 // ---------- Décodage de la réponse ----------
@@ -159,6 +191,21 @@ function parseDays(location: RawLocation): DayForecast[] {
  * Transforme la réponse brute de l'API en prévisions par station et par altitude.
  * Fonction pure (pas d'appel réseau) : elle est testée dans api.test.ts.
  */
+/** Détail heure par heure (seulement si la réponse contient les variables de la vue Jour). */
+function parseHours(location: RawLocation): HourForecast[] | undefined {
+  const { hourly } = location;
+  if (!hourly || !Array.isArray(hourly.time) || !Array.isArray(hourly.temperature_2m)) {
+    return undefined;
+  }
+  return hourly.time.map((time, i) => ({
+    time,
+    temperature: valueAt(hourly, 'temperature_2m', i),
+    snowfall: valueAt(hourly, 'snowfall', i),
+    gust: valueAt(hourly, 'wind_gusts_10m', i),
+    cloudCover: valueAt(hourly, 'cloud_cover', i),
+  }));
+}
+
 export function parseForecastResponse(
   json: unknown,
   stations: Station[],
@@ -178,6 +225,7 @@ export function parseForecastResponse(
     levelId: point.levelId,
     elevation: point.elevation,
     days: parseDays(locations[i]),
+    hours: parseHours(locations[i]),
   }));
   return { fetchedAt: fetchedAt.toISOString(), forecasts };
 }

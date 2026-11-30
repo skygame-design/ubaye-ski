@@ -1,8 +1,8 @@
 // Cache local des prévisions (localStorage) pour l'affichage hors-ligne.
 import type { ForecastBundle, Station } from './types';
 
-// v2 : ajout de la direction du vent (les anciennes données en cache sont ignorées).
-const CACHE_KEY = 'ubaye-ski:forecast:v2';
+// v3 : ajout du détail heure par heure (les anciennes données en cache sont ignorées).
+const CACHE_KEY = 'ubaye-ski:forecast:v3';
 
 /** Ce qui est enregistré : les prévisions + la liste des points interrogés. */
 interface CacheEntry {
