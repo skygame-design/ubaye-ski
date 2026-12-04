@@ -212,18 +212,18 @@ téléphone) :
 1. nom, logo et score de la station, avec des pastilles « remontées ouvertes » et « risque
    d'avalanche » ;
 2. **Haut** et **Bas** du domaine côte à côte : score, temps, températures, neige fraîche, neige
-   au sol, rafales, soleil ;
-3. la frise des **prochaines heures** ;
-4. quatre lignes repliables : **🧭 Vent** (direction et rafales visibles, versants et secteurs
-   abrités dépliés), **❄️ Neige** (limite pluie-neige visible, avec « ⚠ pluie possible » ou
-   « ⚠ prévision incertaine » si besoin ; isotherme, avis des modèles, cumul de la saison et
-   recalage Météo-France dépliés), **☀️ Soleil** (lever → coucher, puis chaque secteur),
-   **🧮 Pourquoi ces scores ?** (calcul détaillé pour chaque altitude) ;
-5. une rangée de raccourcis : Plan, Avalanche, Webcams, Ouvertures.
+   au sol, rafales ;
+3. cinq lignes repliables : **🌤️ Météo heure par heure** (neige attendue d'ici 24 h visible, frise
+   des prochaines heures dépliée), **🧭 Vent** (direction et rafales visibles, versants et
+   secteurs abrités dépliés), **❄️ Neige** (limite pluie-neige visible, avec « ⚠ pluie
+   possible » ou « ⚠ prévision incertaine » si besoin ; isotherme, avis des modèles, cumul de la
+   saison et recalage Météo-France dépliés), **☀️ Soleil** (lever → coucher, puis chaque
+   secteur), **🧮 Pourquoi ces scores ?** (calcul détaillé pour chaque altitude) ;
+4. une rangée de raccourcis : Plan, Avalanche, Webcams, Ouvertures.
 
 Ce qu'on y trouve :
 
-- **Prochaines heures** : frise des 24 prochaines heures (temps, température en haut en gras et en
+- **Météo heure par heure** : frise des 24 prochaines heures (temps, température en haut en gras et en
   bas du domaine, neige, rafales), qui défile horizontalement (`src/lib/now.ts`).
 - **Isotherme 0 °C et limite pluie-neige** ≈ isotherme − 300 m, avec « pluie possible en bas du
   domaine / sur tout le domaine » si des précipitations sont prévues (`src/lib/snowLine.ts`).

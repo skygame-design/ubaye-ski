@@ -1490,17 +1490,7 @@ details summary {
   pointer-events: none;
 }
 
-/* ---------- Prochaines heures (cartes d'Aujourd'hui) ---------- */
-.next-hours {
-  margin-top: 12px;
-}
-
-.next-hours-title {
-  margin: 0 0 6px;
-  font-weight: 700;
-  font-size: 0.9rem;
-}
-
+/* ---------- Météo heure par heure (cartes d'Aujourd'hui) ---------- */
 /* Frise qui défile horizontalement, avec un léger « aimantage » sur chaque heure. */
 .hours-strip {
   display: flex;

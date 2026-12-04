@@ -14,7 +14,6 @@ import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary
 import type { Sector, Station } from '../lib/types';
 import { compassName, windAdvice } from '../lib/wind';
 import {
-  formatDuration,
   formatLongDay,
   scoreClass,
   scoreLabel,
@@ -67,7 +66,10 @@ function shortLabel(label: string): string {
   return label.replace(/ du domaine$/, '');
 }
 
-/** Une colonne « Haut » ou « Bas » : score, temps, températures, neige, rafales, soleil. */
+/**
+ * Une colonne « Haut » ou « Bas » : score, temps, températures, neige, rafales. (Le soleil est
+ * détaillé par secteur dans la ligne « Soleil ».)
+ */
 function renderLevel(
   { level, day, score }: LevelDay,
   units: Units,
@@ -89,7 +91,6 @@ function renderLevel(
         <li>❄️ <strong>${show(day.snowfall, 'cm', 1)}</strong> fraîche</li>
         <li>🏔️ ${show(day.snowDepth, 'cm')} au sol${mf}</li>
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
-        <li>🔆 ${formatDuration(day.sunshineHours)} de soleil</li>
       </ul>
     </div>`;
 }
@@ -253,8 +254,9 @@ function renderSnow(
 }
 
 /**
- * Frise des prochaines heures (défilement horizontal) : heure, temps, température en haut
- * (en gras) et en bas du domaine, neige et rafales.
+ * Section repliable « Météo heure par heure » : frise des prochaines heures (défilement
+ * horizontal) avec heure, temps, température en haut (en gras) et en bas du domaine, neige et
+ * rafales. Le résumé visible annonce la neige attendue d'ici 24 h.
  */
 function renderNextHours(now: StationNow | undefined, units: Units): string {
   if (!now) return '';
@@ -280,13 +282,21 @@ function renderNextHours(now: StationNow | undefined, units: Units): string {
     })
     .join('');
   const legend = low
-    ? `en gras : ${top.elevation} m · dessous : ${low.elevation} m`
-    : `${top.elevation} m`;
+    ? `En gras : ${top.elevation} m · dessous : ${low.elevation} m`
+    : `Altitude : ${top.elevation} m`;
+  const snowTotal = top.next.reduce((sum, hour) => sum + (hour.snowfall ?? 0), 0);
+  const snowHint =
+    snowTotal >= 0.5
+      ? ` · ❄️ <strong>${show(snowTotal, 'cm', 1)}</strong> d’ici ${top.next.length} h`
+      : '';
   return `
-    <section class="next-hours" aria-label="Prochaines heures">
-      <p class="next-hours-title">Prochaines heures <span class="meta">(${legend})</span></p>
-      <ol class="hours-strip">${items}</ol>
-    </section>`;
+    <details class="fold">
+      <summary>🌤️ Météo heure par heure${snowHint}</summary>
+      <div class="fold-body">
+        <p class="meta">${legend}</p>
+        <ol class="hours-strip">${items}</ol>
+      </div>
+    </details>`;
 }
 
 /**
@@ -450,11 +460,11 @@ export function renderToday(
               )
               .join('')}
           </div>
-          ${renderNextHours(
-            now.find((n) => n.station.id === station.id),
-            units,
-          )}
           <div class="folds">
+            ${renderNextHours(
+              now.find((n) => n.station.id === station.id),
+              units,
+            )}
             ${renderWind(levels, station.sectors, units)}
             ${renderSnow(station, levels, today, history, avalanche.corrections)}
             ${renderSun(station, today)}
