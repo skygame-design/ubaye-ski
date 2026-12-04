@@ -41,6 +41,19 @@ station et par altitude, expliqué critère par critère.
 - **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
   site), date de compilation, commit et © 2026 Skygame.
 
+### Design
+
+- Barre d'onglets **en bas de l'écran** (icônes + libellés, à portée de pouce), barre du haut
+  compacte et translucide avec un bouton rond « Actualiser » (l'icône tourne pendant le
+  chargement).
+- Police **Inter** intégrée (`src/assets/fonts/`, licence SIL OFL, alphabet latin seulement :
+  fonctionne hors-ligne). Icônes dessinées en SVG dans `src/ui/icons.ts`.
+- Cartes aux coins arrondis avec ombre douce, boutons en pilule, sélecteurs à pastilles,
+  interrupteurs dans les Réglages ; carte « Meilleure option » en dégradé de bleus.
+- Couleurs et formes réglées par des variables en tête de `src/style.css` (`--radius`,
+  `--shadow`, `--accent`…), en mode clair et sombre. L'échelle des scores adaptée au
+  daltonisme est inchangée.
+
 ### Comparateur : un graphique à la fois
 
 - **Période** : Jour (heure par heure, au choix parmi les 7 prochains jours), Semaine (7

@@ -10,6 +10,7 @@ import {
   type Settings,
 } from '../lib/settings';
 import type { Station } from '../lib/types';
+import { stationMark } from './format';
 
 /** Libellés des critères, dans l'ordre d'affichage. */
 const WEIGHT_LABELS: [keyof Settings['weights'], string][] = [
@@ -138,7 +139,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
       <label class="choice station-${(station.colorIndex ?? index) + 1}">
         <input type="checkbox" name="station" value="${station.id}"
                ${settings.hiddenStations.includes(station.id) ? '' : 'checked'} />
-        <span class="swatch" aria-hidden="true"></span>${station.name}
+        ${stationMark(station)}${station.name}
       </label>`,
     )
     .join('');

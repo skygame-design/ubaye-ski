@@ -1,18 +1,41 @@
 /* Styles de l'application, mobile-first (pensés pour une tablette en portrait et paysage). */
 
+/* Police Inter (variable, alphabet latin), intégrée à l'appli : fonctionne hors-ligne.
+   Licence SIL Open Font License, voir assets/fonts/Inter-LICENSE.txt. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./assets/fonts/inter-latin.woff2') format('woff2');
+}
+
 /* ---------- Couleurs (mode clair) ---------- */
 :root {
   color-scheme: light;
-  --bg: #f4f7fa;
+  --bg: #f1f4f8;
   --surface: #ffffff;
-  --text: #1a2633;
+  /* Fond légèrement teinté dans une carte (encadrés, rails des sélecteurs). */
+  --surface-2: #eef2f7;
+  --text: #15202b;
   --muted: #5b6b7a;
   --grid: #e3e8ee;
-  --accent: #0b3d5c;
+  --border: rgba(15, 23, 42, 0.07);
+  --accent: #0e4f7a;
   --on-accent: #ffffff;
-  --header-bg: #0b3d5c;
-  --header-fg: #ffffff;
+  /* Accent « tonal » : fond doux et texte foncé (boutons secondaires, onglet actif). */
+  --accent-soft: #dcebf8;
+  --on-accent-soft: #0b3a5a;
+  /* Carte « Meilleure option » : dégradé de bleus alpins. */
+  --hero-from: #0b3d5c;
+  --hero-to: #1f6cb0;
+  --bar-bg: rgba(255, 255, 255, 0.94);
   --error: #b3261e;
+  /* Formes et ombres communes. */
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 20px rgba(16, 24, 40, 0.06);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.08);
   /* Une couleur fixe par station (ordre de stations.json), validée pour les daltoniens. */
   --series-1: #257de0;
   --series-2: #f2a600; /* jaune (Le Sauze) */
@@ -37,11 +60,15 @@
   --banner-bg: #e3effd;
   --banner-fg: #0e3d7e;
   font-family:
+    'Inter',
     system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
     sans-serif;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   color: var(--text);
   background: var(--bg);
 }
@@ -50,16 +77,23 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #0f1720;
-    --surface: #1a2430;
-    --text: #e6edf3;
+    --bg: #0c1218;
+    --surface: #161f29;
+    --surface-2: #1e2934;
+    --text: #e8eef4;
     --muted: #9aa8b5;
     --grid: #2a3644;
+    --border: rgba(255, 255, 255, 0.07);
     --accent: #7cc4f0;
-    --on-accent: #0f1720;
-    --header-bg: #13324a;
-    --header-fg: #e6edf3;
+    --on-accent: #0c1218;
+    --accent-soft: #1c3a52;
+    --on-accent-soft: #d3ebfb;
+    --hero-from: #123452;
+    --hero-to: #1d5a8f;
+    --bar-bg: rgba(22, 31, 41, 0.95);
     --error: #ff8a80;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --series-1: #338ced;
     --series-2: #d28e05;
     --series-3: #00a888;
@@ -89,77 +123,169 @@ body {
   background: var(--bg);
 }
 
-/* ---------- En-tête et onglets ---------- */
+/* ---------- En-tête et barre d'onglets ---------- */
+/* Barre du haut compacte, translucide et fixe : le contenu défile dessous. */
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px;
-  background: var(--header-bg);
-  color: var(--header-fg);
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--bar-bg);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .app-header h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .app-header p {
-  margin: 4px 0 0;
-  opacity: 0.85;
-  font-size: 0.9rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
 
+/* Boutons « tonals » en forme de pilule (style actuel d'Android et iOS). */
 button {
   min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid currentColor;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.1s;
+}
+
+button:active {
+  transform: scale(0.97);
 }
 
 button:disabled {
   opacity: 0.5;
 }
 
-nav {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  background: var(--surface);
-  border-bottom: 1px solid var(--grid);
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
-nav a {
-  flex: 1;
-  padding: 14px 8px;
-  text-align: center;
+/* Bouton rond avec seulement une icône (Actualiser). */
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+}
+
+/* L'icône « Actualiser » tourne pendant le chargement. */
+.icon-button.spinning .icon {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Barre d'onglets en bas de l'écran, à portée de pouce, avec icône et libellé. */
+.tab-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bar-bg);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-top: 1px solid var(--border);
+}
+
+.tab-bar a {
+  display: flex;
+  flex: 0 1 160px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
   color: var(--muted);
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
-  border-bottom: 3px solid transparent;
 }
 
-nav a[aria-current] {
+/* Pilule derrière l'icône de l'onglet actif (repère en plus du texte en gras). */
+.tab-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 32px;
+  border-radius: 999px;
+  transition: background-color 0.2s;
+}
+
+.tab-bar a[aria-current] {
   color: var(--text);
-  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+
+.tab-bar a[aria-current] .tab-icon {
+  background: var(--accent-soft);
+  color: var(--on-accent-soft);
 }
 
 main {
-  padding: 16px;
+  /* En bas : place pour la barre d'onglets. */
+  padding: 16px 16px calc(96px + env(safe-area-inset-bottom));
   max-width: 1200px;
   margin: 0 auto;
 }
 
 .view-title {
   margin: 8px 0 16px;
-  font-size: 1.25rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .view-title::first-letter {
@@ -216,8 +342,8 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  font-weight: 700;
+  border-radius: 10px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
@@ -227,9 +353,11 @@ main {
 }
 
 .score-badge.large {
-  min-width: 2.2em;
-  padding: 6px 10px;
-  font-size: 1.6rem;
+  min-width: 2.3em;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
 }
 
 /* Pastille de couleur d'une station (rappel des graphiques). */
@@ -260,16 +388,17 @@ main {
 
 /* ---------- Écran Aujourd'hui ---------- */
 .hero {
-  padding: 16px;
+  padding: 20px;
   margin-bottom: 16px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  color: #ffffff;
+  box-shadow: var(--shadow);
 }
 
 .hero-label {
   margin: 0 0 8px;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.75);
   font-weight: 600;
   text-transform: uppercase;
   font-size: 0.8rem;
@@ -287,8 +416,9 @@ main {
 }
 
 .hero-title {
-  font-size: 1.3rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .cards {
@@ -297,9 +427,25 @@ main {
   gap: 16px;
 }
 
+/* Toutes les « cartes » de l'appli : même fond, coins, bord fin et ombre douce. */
+.card,
+.now-strip,
+.table-wrap,
+.chart-card,
+.compare-reading,
+.compare-message,
+.settings fieldset,
+.about,
+.plan-sectors,
+.plan-viewport,
+.webcam {
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
 .card {
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -311,8 +457,12 @@ main {
 }
 
 .card-head h2 {
+  display: flex;
+  align-items: center;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .level {
@@ -369,7 +519,7 @@ details summary {
   /* « relative » : garde les textes cachés (lecteurs d'écran) dans la zone qui défile. */
   position: relative;
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -405,7 +555,7 @@ details summary {
 
 .score-cell {
   padding: 8px 4px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   text-align: center;
   vertical-align: top;
 }
@@ -454,23 +604,26 @@ details summary {
   gap: 8px;
 }
 
+/* Sélecteur à pilules sur un rail : le choix actif est plein (couleur d'accent). */
 .segmented {
   display: flex;
-  border: 1px solid var(--grid);
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface);
+  gap: 2px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--surface-2);
 }
 
 .segmented button {
-  border: 0;
-  border-radius: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: transparent;
   color: var(--muted);
 }
 
 .segmented button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--on-accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .charts {
@@ -490,7 +643,7 @@ details summary {
 .chart-card {
   margin: 0;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -515,7 +668,7 @@ details summary {
   margin: 0;
   padding: 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -573,15 +726,15 @@ details summary {
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  gap: 8px;
 }
 
 .choice {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   min-height: 44px;
-  padding-right: 16px;
+  padding: 6px 16px 6px 0;
 }
 
 .choice input {
@@ -591,9 +744,51 @@ details summary {
   accent-color: var(--accent);
 }
 
+/* Cases à cocher des réglages dessinées en interrupteurs (Oui = bouton à droite, rempli). */
+.choice input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--grid);
+  box-shadow: inset 0 0 0 2px var(--muted);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.choice input[type='checkbox']::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform 0.2s,
+    width 0.2s,
+    height 0.2s;
+}
+
+.choice input[type='checkbox']:checked {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.choice input[type='checkbox']:checked::before {
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  background: var(--on-accent);
+  transform: translateX(16px);
+}
+
 .settings > button {
   justify-self: start;
-  color: var(--text);
 }
 
 /* Carte « À propos » (bas de l'écran Réglages), sur le modèle de l'appli CAA. */
@@ -601,7 +796,7 @@ details summary {
   max-width: 720px;
   margin-top: 24px;
   padding: 32px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
   text-align: center;
 }
@@ -630,7 +825,7 @@ details summary {
 .powder-banner {
   margin-bottom: 16px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--banner-bg);
   color: var(--banner-fg);
   border-left: 6px solid var(--series-1);
@@ -649,9 +844,9 @@ details summary {
 /* Encadré « Vent » d'une station (écran Aujourd'hui). */
 .wind-advice {
   margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--bg);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
   font-size: 0.9rem;
 }
 
@@ -663,9 +858,9 @@ details summary {
 .slider select {
   grid-area: range;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 12px;
   border: 1px solid var(--grid);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -675,21 +870,27 @@ details summary {
 .plan-button {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
   margin-top: 8px;
-  padding: 0 14px;
-  border: 1px solid var(--grid);
-  border-radius: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface-2);
   color: var(--text);
   font-weight: 600;
   text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.plan-button:active {
+  background: var(--accent-soft);
 }
 
 /* Zone défilante : l'image peut être plus large que l'écran quand on zoome. */
 .plan-viewport {
   overflow: auto;
   max-height: 75vh;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
   -webkit-overflow-scrolling: touch;
 }
@@ -703,7 +904,7 @@ details summary {
 .plan-sectors {
   margin-top: 16px;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -742,7 +943,7 @@ details summary {
 .compare-message {
   margin: 24px 0;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -863,7 +1064,7 @@ details summary {
 .compare-reading {
   margin-top: 16px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -923,7 +1124,7 @@ details summary {
 .now-strip {
   margin-bottom: 16px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -977,7 +1178,6 @@ details summary {
 /* Bouton « Retour » (plan des pistes, bulletin d'avalanche, webcams). */
 .back-button {
   margin: 4px 0 8px;
-  color: var(--text);
 }
 
 /* ---------- Écran Webcams ---------- */
@@ -997,7 +1197,7 @@ details summary {
 .webcam {
   margin: 0;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -1027,13 +1227,8 @@ details summary {
 /* ---------- Téléphones ---------- */
 @media (max-width: 480px) {
   main {
-    padding: 12px;
-  }
-
-  /* Onglets plus serrés pour que les 4 tiennent sur un petit écran. */
-  nav a {
-    padding: 12px 2px;
-    font-size: 0.85rem;
+    padding-right: 12px;
+    padding-left: 12px;
   }
 
   .card {
@@ -1104,4 +1299,44 @@ details summary {
 .week-table th[scope='row'] .station-logo {
   width: 2em;
   height: 2em;
+}
+
+/* Moins d'animations si le téléphone le demande (réglage d'accessibilité). */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Choix des unités (boutons radio) présentés en pastilles : la pastille choisie est pleine. */
+.choices {
+  margin-bottom: 8px;
+}
+
+.choice:has(input[type='radio']) {
+  position: relative;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choice:has(input[type='radio']:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.choice:has(input[type='radio']:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Le bouton radio reste utilisable (clavier, lecteur d'écran) mais n'est plus dessiné. */
+.choice input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }

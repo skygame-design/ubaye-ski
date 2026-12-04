@@ -26,6 +26,7 @@ import { buildSummaries, type StationSummary } from './lib/summary';
 import type { ForecastBundle } from './lib/types';
 import { renderAvalanche } from './ui/avalancheView';
 import { renderWebcams } from './ui/webcamView';
+import { ICON_COMPARE, ICON_REFRESH, ICON_SETTINGS, ICON_TODAY, ICON_WEEK } from './ui/icons';
 import type { Station } from './lib/types';
 import type { HistoryFile } from './lib/history';
 import { loadHistory } from './lib/historyStore';
@@ -48,10 +49,10 @@ const stations = stationsData as Station[];
 
 /** Les écrans, repérés par l'adresse (#aujourdhui…) pour que le bouton Retour fonctionne. */
 const VIEWS = [
-  { hash: '#aujourdhui', label: 'Aujourd’hui' },
-  { hash: '#semaine', label: 'Semaine' },
-  { hash: '#comparateur', label: 'Comparateur' },
-  { hash: '#reglages', label: 'Réglages' },
+  { hash: '#aujourdhui', label: 'Aujourd’hui', icon: ICON_TODAY },
+  { hash: '#semaine', label: 'Semaine', icon: ICON_WEEK },
+  { hash: '#comparateur', label: 'Comparateur', icon: ICON_COMPARE },
+  { hash: '#reglages', label: 'Réglages', icon: ICON_SETTINGS },
 ] as const;
 
 /** État de l'application (tout ce qui peut changer pendant l'utilisation). */
@@ -315,6 +316,7 @@ async function refresh(force: boolean): Promise<void> {
   const status = document.querySelector<HTMLElement>('#status')!;
   const button = document.querySelector<HTMLButtonElement>('#refresh')!;
   button.disabled = true;
+  button.classList.add('spinning');
   status.innerHTML = '<p class="meta">Chargement des prévisions…</p>';
 
   state.result = await loadForecast(stations, { force });
@@ -322,6 +324,7 @@ async function refresh(force: boolean): Promise<void> {
   renderView();
   syncNotifications();
   button.disabled = false;
+  button.classList.remove('spinning');
 }
 
 /** Enregistre de nouveaux réglages (validés au passage). */
@@ -426,13 +429,20 @@ async function setupServiceWorker(): Promise<void> {
 
 function main(): void {
   const app = document.querySelector<HTMLDivElement>('#app')!;
-  const tabs = VIEWS.map((v) => `<a href="${v.hash}">${v.label}</a>`).join('');
+  // Onglets en barre du bas (à portée de pouce), avec icône et libellé.
+  const tabs = VIEWS.map(
+    (v) => `<a href="${v.hash}"><span class="tab-icon">${v.icon}</span>${v.label}</a>`,
+  ).join('');
   app.innerHTML = `
     <header class="app-header">
-      <div><h1>Ubaye Ski</h1><p>Neige et météo · Ubaye et Espace Lumière</p></div>
-      <button id="refresh" type="button">Actualiser</button>
+      <div class="brand">
+        <img class="brand-logo" src="./favicon.svg" alt="" aria-hidden="true" />
+        <div><h1>Ubaye Ski</h1><p>Neige et météo · Ubaye et Espace Lumière</p></div>
+      </div>
+      <button id="refresh" class="icon-button" type="button" aria-label="Actualiser les prévisions"
+        title="Actualiser">${ICON_REFRESH}</button>
     </header>
-    <nav aria-label="Écrans">${tabs}</nav>
+    <nav class="tab-bar" aria-label="Écrans">${tabs}</nav>
     <main>
       <div id="status"></div>
       <div id="content"></div>

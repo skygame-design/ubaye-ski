@@ -11,6 +11,9 @@ import type { AltitudeChoice, CompareData, Period } from './compareData';
 import { insights, tableRows, type InsightSpec } from './compareInsights';
 import { formatDay, type Units } from './format';
 
+// Même police que le reste de l'appli dans les graphiques.
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+
 export type { AltitudeChoice, Period } from './compareData';
 
 /**
