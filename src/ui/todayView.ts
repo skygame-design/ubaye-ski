@@ -23,6 +23,7 @@ import {
   weatherInfo,
   type Units,
 } from './format';
+import { ICON_SHARE } from './icons';
 
 function scoreBadge(score: number, size: 'large' | 'small' = 'small'): string {
   return `<span class="score-badge ${size} ${scoreClass(score)}" title="${scoreLabel(score)}">${score}</span>`;
@@ -273,7 +274,10 @@ export function renderToday(
   const hero = best
     ? `
       <section class="hero">
-        <p class="hero-label">Meilleure option aujourd'hui</p>
+        <div class="hero-top">
+          <p class="hero-label">Meilleure option aujourd'hui</p>
+          <button type="button" id="share" class="hero-share">${ICON_SHARE}<span>Partager</span></button>
+        </div>
         <div class="hero-body">
           ${scoreBadge(best.stationDay.score, 'large')}
           <div>

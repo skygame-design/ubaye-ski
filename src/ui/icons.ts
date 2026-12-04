@@ -26,3 +26,8 @@ export const ICON_SETTINGS = icon(
 
 /** Actualiser : une flèche circulaire. */
 export const ICON_REFRESH = icon('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>');
+
+/** Partager : trois points reliés. */
+export const ICON_SHARE = icon(
+  '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+);

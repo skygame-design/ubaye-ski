@@ -1487,3 +1487,31 @@ details.sun ul {
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* Bouton « Partager » de la carte Meilleure option (sur le dégradé bleu). */
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hero-top .hero-label {
+  margin: 0;
+}
+
+.hero-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.hero-share .icon {
+  width: 18px;
+  height: 18px;
+}

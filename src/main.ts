@@ -30,6 +30,8 @@ import type { ForecastBundle } from './lib/types';
 import { renderAvalanche } from './ui/avalancheView';
 import { renderWebcams } from './ui/webcamView';
 import { setupPullToRefresh } from './ui/pullToRefresh';
+import { shareText } from './ui/share';
+import { buildShareText } from './lib/shareText';
 import { ICON_COMPARE, ICON_REFRESH, ICON_SETTINGS, ICON_TODAY, ICON_WEEK } from './ui/icons';
 import type { Station } from './lib/types';
 import type { HistoryFile } from './lib/history';
@@ -506,6 +508,21 @@ function main(): void {
     if (target.closest('[data-back]')) {
       if (history.length > 1) history.back();
       else location.hash = '#aujourdhui';
+      return;
+    }
+    // Partager le résumé du jour et du lendemain.
+    const shareButton = target.closest<HTMLButtonElement>('#share');
+    if (shareButton) {
+      const summaries = visibleSummaries();
+      if (!summaries) return;
+      void shareText(buildShareText(summaries, todayInParis())).then((result) => {
+        const label = shareButton.querySelector('span')!;
+        const messages = { copied: '✓ Copié', failed: 'Partage impossible' } as const;
+        if (result === 'copied' || result === 'failed') {
+          label.textContent = messages[result];
+          setTimeout(() => (label.textContent = 'Partager'), 2500);
+        }
+      });
       return;
     }
     if (target.closest('#webcams-refresh')) {
