@@ -27,9 +27,14 @@ export interface StationSummary {
   days: StationDay[];
 }
 
-/** Meilleure option d'une journée : une station et l'une de ses altitudes. */
+/**
+ * Meilleure option d'une journée : la station au meilleur score (le même que dans sa carte),
+ * et sa meilleure altitude ce jour-là.
+ */
 export interface BestOption {
   station: Station;
+  stationDay: StationDay;
+  /** Altitude la mieux notée de cette station. */
   levelDay: LevelDay;
 }
 
@@ -68,10 +73,16 @@ export function bestOptionOn(summaries: StationSummary[], date: string): BestOpt
   let best: BestOption | null = null;
   for (const { station, days } of summaries) {
     const stationDay = days.find((d) => d.date === date);
-    for (const levelDay of stationDay?.levels ?? []) {
-      if (!best || levelDay.score.score > best.levelDay.score.score) {
-        best = { station, levelDay };
-      }
+    if (!stationDay || stationDay.levels.length === 0) continue;
+    const levelDay = stationDay.levels.reduce((a, b) => (b.score.score > a.score.score ? b : a));
+    // Classement par score de station ; à égalité, la meilleure altitude départage.
+    if (
+      !best ||
+      stationDay.score > best.stationDay.score ||
+      (stationDay.score === best.stationDay.score &&
+        levelDay.score.score > best.levelDay.score.score)
+    ) {
+      best = { station, stationDay, levelDay };
     }
   }
   return best;

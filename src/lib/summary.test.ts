@@ -87,9 +87,14 @@ describe('buildSummaries', () => {
 describe('meilleurs choix', () => {
   it('meilleure option du jour : station et altitude', () => {
     const best = bestOptionOn(summaries, '2027-02-27');
-    // A haut et B bas ont 120 cm ; à égalité, la première trouvée est gardée.
-    expect(best?.station.id).toBe('a');
-    expect(best?.levelDay.level.id).toBe('high');
+    // Le 27 : A = moyenne de son bas (sans neige, plafonné) et de son haut ; B = 120 cm partout.
+    // La meilleure station est celle au meilleur score de station (comme dans sa carte).
+    expect(best?.station.id).toBe('b');
+    expect(best?.stationDay.score).toBe(summaries[1].days[0].score);
+    // Le 28 : A a 120 cm en bas et en haut → A, et sa meilleure altitude.
+    const next = bestOptionOn(summaries, '2027-02-28');
+    expect(next?.station.id).toBe('a');
+    expect(next?.stationDay.score).toBe(summaries[0].days[1].score);
   });
 
   it('pas d’option pour une date inconnue', () => {
