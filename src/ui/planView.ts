@@ -20,9 +20,10 @@ export function renderPlan(station: Station, zoom: number, showPdfLink: boolean)
     (level) =>
       `<button type="button" data-zoom="${level}" aria-pressed="${level === zoom}">${level} %</button>`,
   ).join('');
-  const pdfLink = showPdfLink
-    ? `<a class="pdf-link" href="${station.pisteMap.pdf}" target="_blank" rel="noopener">Ouvrir le PDF d’origine</a>`
-    : '';
+  const pdfLink =
+    showPdfLink && station.pisteMap.pdf
+      ? `<a class="pdf-link" href="${station.pisteMap.pdf}" target="_blank" rel="noopener">Ouvrir le PDF d’origine</a>`
+      : '';
 
   return `
     <div class="view-head">

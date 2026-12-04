@@ -1,7 +1,7 @@
 # Ubaye Ski
 
-Tableau de bord neige et météo pour choisir **où et quand skier dans l'Ubaye** : Pra Loup,
-Le Sauze / Super-Sauze et Barcelonnette. Chaque journée reçoit un **score de 0 à 100** par
+Tableau de bord neige et météo pour choisir **où et quand skier dans l'Ubaye et l'Espace
+Lumière** : Pra Loup, Le Sauze / Super-Sauze, Barcelonnette et Val d'Allos – La Foux. Chaque journée reçoit un **score de 0 à 100** par
 station et par altitude, expliqué critère par critère.
 
 - **Appli en ligne** : https://skygame-design.github.io/ubaye-ski/
@@ -106,6 +106,24 @@ scripts/update-bra.mjs`.
 - Sources étudiées et écartées : Snowsat (pas d'API publique), RapidAPI « Ski Resorts and
   Conditions » et Stormglass (clé obligatoire ; Stormglass = modèles météo, même limite
   qu'Open-Meteo).
+
+### Stations, webcams et Espace Lumière
+
+| Station                | Altitudes   | Massif (bulletin d'avalanche) | Plan | Webcams                                                 |
+| ---------------------- | ----------- | ----------------------------- | ---- | ------------------------------------------------------- |
+| Pra Loup               | 1600 / 2500 | Ubaye                         | ✓    | [praloup.com](https://www.praloup.com/webcams/)         |
+| Le Sauze / Super-Sauze | 1400 / 2400 | Ubaye                         | ✓    | [sauze.com](https://www.sauze.com/webcams/)             |
+| Barcelonnette (vallée) | 1135        | –                             | –    | –                                                       |
+| Val d'Allos – La Foux  | 1800 / 2500 | Haut-Var / Haut-Verdon        | ✓    | [valdallos.com](https://www.valdallos.com/webcams.html) |
+
+- **Val d'Allos – La Foux** est reliée à Pra Loup par les pistes (Espace Lumière). Plan officiel
+  (octobre 2025, valdallos.com) ; 5 secteurs dont l'exposition est calculée avec l'IGN :
+  Observatoire – La Chaup, Plateau – Aiguille, Marin Pascal – Tardée, Vescal – Signal, Pouret –
+  Ubaguets (tous orientés nord-est).
+- **Webcams** : bouton « 📷 Webcams » dans chaque carte, vers la page officielle de la station
+  (ouverte dans le navigateur).
+- Couleurs des stations : bleu, jaune, turquoise, rouge (validées pour les daltoniens), chacune
+  avec son motif de trait et sa forme de point dans les graphiques.
 
 ### Plans des pistes
 

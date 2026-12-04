@@ -169,11 +169,13 @@ export function renderToday(
             <h2><span class="swatch" aria-hidden="true"></span>${station.name}</h2>
             ${scoreBadge(stationDay.score, 'large')}
           </header>
+          ${station.note ? `<p class="meta station-note">${station.note}</p>` : ''}
           ${renderAvalancheLine(station.avalancheMassif, avalanche)}
           ${renderWind(stationDay.levels, station.sectors, units)}
           <div class="card-links">
             ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
             ${station.avalancheMassif ? `<a class="plan-button" href="#avalanche/${station.avalancheMassif}">⚠️ Bulletin avalanche</a>` : ''}
+            ${station.webcams ? `<a class="plan-button" href="${station.webcams}" target="_blank" rel="noopener">📷 Webcams</a>` : ''}
           </div>
           ${stationDay.levels
             .map((l) =>

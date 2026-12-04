@@ -58,6 +58,26 @@ const SECTORS = {
       "L'Alp": ["Télésiège de l'Alp", 'Téléski du Dôme', 'Téléski des Bergères'],
     },
   },
+  // Val d'Allos – La Foux (Espace Lumière, relié à Pra Loup) : plan des pistes d'octobre 2025.
+  'la-foux': {
+    bbox: [6.5, 44.26, 6.63, 44.345],
+    sectors: {
+      'Observatoire – La Chaup': ["Télésiège de l'Observatoire", 'Télésiège de la Chaup'],
+      'Plateau – Aiguille': [
+        "Télésiège de l'Aiguille",
+        "Télésiège du Pont de l'Abrau",
+        'Téléski des Plaines',
+      ],
+      'Marin Pascal – Tardée': ['Télésiège Marin Pascal', 'Téléski de la Tardée'],
+      'Vescal – Signal': [
+        'Télésiège de Vescal',
+        'Téléski de la Crous I',
+        'Téléski de la Crous II',
+        'Téléski du Signal',
+      ],
+      'Pouret – Ubaguets': ['Télésiège du Pouret', 'Télésiège des Ubaguets'],
+    },
+  },
 };
 
 /** Écart (en degrés) correspondant à ~40 m, pour mesurer la pente autour d'un point. */

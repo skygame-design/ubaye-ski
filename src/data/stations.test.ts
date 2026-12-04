@@ -1,0 +1,40 @@
+// Cohérence de stations.json (fichier fait pour être complété à la main).
+import { describe, expect, it } from 'vitest';
+import type { Station } from '../lib/types';
+import stationsData from './stations.json';
+
+const stations = stationsData as Station[];
+/** Massifs d'avalanche connus du script de récupération et de l'appli. */
+const MASSIFS = ['ubaye', 'haut-var-haut-verdon'];
+
+describe('stations.json', () => {
+  it('identifiants uniques, coordonnées dans les Alpes du Sud, altitudes croissantes', () => {
+    expect(new Set(stations.map((s) => s.id)).size).toBe(stations.length);
+    for (const s of stations) {
+      expect(s.latitude).toBeGreaterThan(44);
+      expect(s.latitude).toBeLessThan(44.6);
+      expect(s.longitude).toBeGreaterThan(6.4);
+      expect(s.longitude).toBeLessThan(7);
+      const elevations = s.levels.map((l) => l.elevation);
+      expect(elevations).toEqual([...elevations].sort((a, b) => a - b));
+    }
+  });
+
+  it('liens webcams en https, massifs connus, secteurs valides', () => {
+    for (const s of stations) {
+      if (s.webcams) expect(s.webcams).toMatch(/^https:\/\//);
+      if (s.avalancheMassif) expect(MASSIFS).toContain(s.avalancheMassif);
+      for (const sector of s.sectors ?? []) {
+        expect(sector.aspect).toBeGreaterThanOrEqual(0);
+        expect(sector.aspect).toBeLessThan(360);
+      }
+    }
+  });
+
+  it('Espace Lumière : La Foux, ses 5 secteurs IGN et son massif', () => {
+    const foux = stations.find((s) => s.id === 'la-foux')!;
+    expect(foux.sectors).toHaveLength(5);
+    expect(foux.avalancheMassif).toBe('haut-var-haut-verdon');
+    expect(foux.pisteMap?.image).toBe('plans/la-foux.webp');
+  });
+});

@@ -26,8 +26,12 @@ export interface Station {
   levels: Level[];
   /** Secteurs et orientations (facultatif) : permet de nommer les secteurs abrités du vent. */
   sectors?: Sector[];
-  /** Plan des pistes (facultatif) : image affichée dans l'appli et PDF d'origine. */
-  pisteMap?: { image: string; pdf: string };
+  /** Plan des pistes (facultatif) : image affichée dans l'appli et PDF d'origine s'il existe. */
+  pisteMap?: { image: string; pdf?: string };
+  /** Page officielle des webcams de la station (facultatif). */
+  webcams?: string;
+  /** Remarque affichée sous le nom (facultatif) : « Reliée à Pra Loup… ». */
+  note?: string;
   /** Massif du bulletin d'avalanche Météo-France (facultatif) : « ubaye ». */
   avalancheMassif?: string;
 }

@@ -15,7 +15,7 @@ import { noBra, parseBra } from '../src/lib/bra.ts';
 
 const BASE = 'https://donneespubliques.meteofrance.fr/donnees_libres/Pdf/BRA';
 /** Nom des massifs chez Météo-France (identifiant utilisé dans stations.json → nom officiel). */
-const MASSIF_NAMES = { ubaye: 'UBAYE' };
+const MASSIF_NAMES = { ubaye: 'UBAYE', 'haut-var-haut-verdon': 'HAUT-VAR-HAUT-VERDON' };
 
 const stations = JSON.parse(readFileSync('src/data/stations.json', 'utf8'));
 const massifs = [...new Set(stations.map((s) => s.avalancheMassif).filter(Boolean))];

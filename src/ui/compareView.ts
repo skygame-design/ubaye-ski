@@ -22,6 +22,7 @@ const STATION_STYLES = [
   { dash: [] as number[], point: 'circle' },
   { dash: [10, 6], point: 'triangle' },
   { dash: [2, 5], point: 'rectRot' },
+  { dash: [12, 4, 2, 4], point: 'rect' },
 ] as const;
 
 /** Phrase signalant les stations dont les courbes sont identiques (donc superposées). */
@@ -341,7 +342,10 @@ export function mountCompareChart<T>(
       pointBorderColor: surface,
       // Courbes : pointillés au-dessus, puis tirets, trait plein dessous (ordre le plus petit =
       // dessiné au-dessus) ; deux stations égales restent visibles. Barres : ordre normal.
-      order: metric.type === 'line' ? STATION_STYLES.length - 1 - (series.colorIndex % 3) : 0,
+      order:
+        metric.type === 'line'
+          ? STATION_STYLES.length - 1 - (series.colorIndex % STATION_STYLES.length)
+          : 0,
       borderRadius: 4,
       barPercentage: many ? 1 : 0.9,
       categoryPercentage: many ? 0.9 : 0.75,

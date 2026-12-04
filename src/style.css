@@ -17,6 +17,7 @@
   --series-1: #257de0;
   --series-2: #f2a600; /* jaune (Le Sauze) */
   --series-3: #00b894;
+  --series-4: #ec4647; /* rouge (Val d'Allos – La Foux) */
   /*
    * Échelle des scores, lisible par les daltoniens : orange (mauvais) ↔ gris (moyen) ↔ bleu
    * (excellent). Deux familles de couleurs + clarté bien différente d'un niveau à l'autre
@@ -62,6 +63,7 @@
     --series-1: #338ced;
     --series-2: #d28e05;
     --series-3: #00a888;
+    --series-4: #e5484d;
     /* En sombre : extrêmes lumineux (orange vif / bleu clair), milieu gris proche du fond. */
     --score-1-bg: #f39a55;
     --score-1-fg: #2a1300;
@@ -247,6 +249,13 @@ main {
 }
 .station-3 {
   --station-color: var(--series-3);
+}
+.station-4 {
+  --station-color: var(--series-4);
+}
+
+.station-note {
+  margin: 4px 0 0;
 }
 
 /* ---------- Écran Aujourd'hui ---------- */

@@ -91,7 +91,10 @@ const PLAN_PREFIX = '#plan/';
 const AVALANCHE_PREFIX = '#avalanche/';
 
 /** Massifs des bulletins d'avalanche, et leur nom affiché. */
-const MASSIF_NAMES: Record<string, string> = { ubaye: 'Ubaye' };
+const MASSIF_NAMES: Record<string, string> = {
+  ubaye: 'Ubaye',
+  'haut-var-haut-verdon': 'Haut-Var / Haut-Verdon',
+};
 const massifs = [...new Set(stations.map((s) => s.avalancheMassif).filter((m) => m !== undefined))];
 
 /** Charge les bulletins d'avalanche (site, ou copie locale), puis réaffiche l'écran. */
@@ -401,7 +404,7 @@ function main(): void {
   const tabs = VIEWS.map((v) => `<a href="${v.hash}">${v.label}</a>`).join('');
   app.innerHTML = `
     <header class="app-header">
-      <div><h1>Ubaye Ski</h1><p>Neige et météo · Pra Loup, Le Sauze, Barcelonnette</p></div>
+      <div><h1>Ubaye Ski</h1><p>Neige et météo · Ubaye et Espace Lumière</p></div>
       <button id="refresh" type="button">Actualiser</button>
     </header>
     <nav aria-label="Écrans">${tabs}</nav>
