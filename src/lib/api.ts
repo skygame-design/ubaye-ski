@@ -101,16 +101,31 @@ function pointParams(stations: Station[]): Record<string, string> {
 }
 
 /** URL de la neige fraîche prévue par chaque modèle (mêmes points et mêmes jours). */
-export function buildModelsUrl(stations: Station[]): string {
+export function buildModelsUrl(
+  stations: Station[],
+  range?: { start: string; end: string },
+): string {
   const params = new URLSearchParams({
     ...pointParams(stations),
     daily: 'snowfall_sum',
     models: SNOW_MODELS.map((m) => m.id).join(','),
     timezone: 'Europe/Paris',
-    past_days: '1',
-    forecast_days: '7',
+    // Prévisions : veille + 7 jours ; historique : période demandée (archive des modèles).
+    ...(range
+      ? { start_date: range.start, end_date: range.end }
+      : { past_days: '1', forecast_days: '7' }),
   });
-  return `${FORECAST_URL}?${params}`;
+  return `${range ? HISTORICAL_URL : FORECAST_URL}?${params}`;
+}
+
+/**
+ * Moyenne des modèles disponibles (cm), si au moins 2 en ont une valeur ; null sinon.
+ * C'est la neige fraîche retenue : elle lisse les écarts propres à un seul modèle.
+ */
+export function modelMean(models: Record<string, number | null> | undefined): number | null {
+  const values = Object.values(models ?? {}).filter((v): v is number => typeof v === 'number');
+  if (values.length < 2) return null;
+  return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 }
 
 /** URL de l'historique (prévisions passées) entre deux dates incluses (AAAA-MM-JJ). */
@@ -287,7 +302,9 @@ export function addSnowfallModels(bundle: ForecastBundle, json: unknown): Foreca
           const snowfallModels = Object.fromEntries(
             SNOW_MODELS.map((m) => [m.id, valueAt(daily, `snowfall_sum_${m.id}`, index)]),
           );
-          return { ...day, snowfallModels };
+          // Neige fraîche = moyenne des modèles (si au moins 2), sinon prévision principale.
+          const mean = modelMean(snowfallModels);
+          return { ...day, snowfall: mean ?? day.snowfall, snowfallModels };
         }),
       };
     }),

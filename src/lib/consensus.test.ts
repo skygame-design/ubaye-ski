@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSnowfallModels } from './api';
+import { addSnowfallModels, buildModelsUrl, modelMean } from './api';
 import { consensusValuesText, snowConsensus } from './consensus';
 import type { ForecastBundle } from './types';
 
@@ -64,9 +64,35 @@ describe('addSnowfallModels', () => {
       ecmwf_ifs025: 3,
       icon_seamless: 2.5,
     });
+    // Neige fraîche retenue : moyenne des modèles disponibles.
+    expect(days[0].snowfall).toBe(0.4); // (1,2 + 0,07 + 0) / 3
+    expect(days[1].snowfall).toBe(2.8); // (3 + 2,5) / 2
   });
 
   it('réponse inattendue : prévisions inchangées', () => {
     expect(addSnowfallModels(bundle, [{}, {}])).toBe(bundle);
+  });
+});
+
+describe('moyenne des modèles (neige fraîche retenue)', () => {
+  it('au moins 2 modèles, sinon rien', () => {
+    expect(modelMean({ a: 20, b: 30, c: 13 })).toBe(21);
+    expect(modelMean({ a: null, b: 10, c: 11 })).toBe(10.5);
+    expect(modelMean({ a: null, b: 10, c: null })).toBeNull();
+    expect(modelMean(undefined)).toBeNull();
+  });
+
+  it('URL de l’archive des modèles pour l’historique', () => {
+    const station = {
+      id: 'a',
+      name: 'A',
+      latitude: 44,
+      longitude: 6,
+      levels: [{ id: 'high', label: 'Haut', elevation: 2500 }],
+    };
+    const url = new URL(buildModelsUrl([station], { start: '2026-01-01', end: '2026-01-31' }));
+    expect(url.origin).toBe('https://historical-forecast-api.open-meteo.com');
+    expect(url.searchParams.get('models')).toBe('meteofrance_seamless,ecmwf_ifs025,icon_seamless');
+    expect(url.searchParams.get('start_date')).toBe('2026-01-01');
   });
 });

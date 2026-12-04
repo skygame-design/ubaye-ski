@@ -8,7 +8,12 @@
 //
 // Le code de l'appli est réutilisé tel quel (Node lit directement les fichiers TypeScript).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { buildHistoryUrl, parseForecastResponse } from '../src/lib/api.ts';
+import {
+  addSnowfallModels,
+  buildHistoryUrl,
+  buildModelsUrl,
+  parseForecastResponse,
+} from '../src/lib/api.ts';
 import { addToHistory, sortedHistory } from '../src/lib/history.ts';
 
 const HISTORY_DIR = 'public/history';
@@ -53,7 +58,11 @@ while (from <= end) {
     console.error(`Erreur Open-Meteo (${response.status}) pour ${from} → ${to} : ${json.reason ?? ''}`);
     process.exit(1);
   }
-  const bundle = parseForecastResponse(json, stations, new Date());
+  let bundle = parseForecastResponse(json, stations, new Date());
+  // Neige fraîche = moyenne des modèles AROME / ECMWF / ICON (comme dans l'appli).
+  const models = await fetch(buildModelsUrl(stations, { start: from, end: to }));
+  if (models.ok) bundle = addSnowfallModels(bundle, await models.json());
+  else console.log(`  (modèles indisponibles pour ${from} → ${to} : neige du modèle principal)`);
   for (const year of new Set([from, to].map((d) => Number(d.slice(0, 4))))) loadYear(year);
   addToHistory(files, bundle.forecasts);
   console.log(`${from} → ${to} : ${bundle.forecasts[0].days.length} jours × ${bundle.forecasts.length} points`);
