@@ -52,6 +52,19 @@ describe('stations.json', () => {
     expect(foux.pisteMap?.image).toBe('plans/la-foux.webp');
   });
 
+  it('infos pratiques : liens https et numéros de téléphone à 10 chiffres', () => {
+    for (const s of stations) {
+      const info = s.info;
+      if (!info) continue;
+      for (const url of [info.statusPage, info.skipass, info.tourismOffice?.url]) {
+        if (url) expect(url, s.id).toMatch(/^https:\/\//);
+      }
+      if (info.tourismOffice) {
+        expect(info.tourismOffice.phone.replace(/\s/g, ''), s.id).toMatch(/^0\d{9}$/);
+      }
+    }
+  });
+
   it('chaque logo existe dans public/', () => {
     for (const s of stations) {
       if (s.logo) expect(existsSync(`public/${s.logo}`), s.logo).toBe(true);

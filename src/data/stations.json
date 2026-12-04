@@ -68,7 +68,16 @@
         }
       ]
     },
-    "logo": "logos/pra-loup.webp"
+    "logo": "logos/pra-loup.webp",
+    "info": {
+      "lumiplan": "praloup",
+      "statusPage": "https://www.praloup.com/100-neige/ouvertures-pistes-remontees/",
+      "tourismOffice": {
+        "phone": "04 92 84 10 04",
+        "url": "https://www.praloup.com/loffice-de-tourisme/"
+      },
+      "skipass": "https://www.praloup.com/sorganiser/acheter-forfait/"
+    }
   },
   {
     "id": "le-sauze",
@@ -139,7 +148,16 @@
         }
       ]
     },
-    "logo": "logos/le-sauze.webp"
+    "logo": "logos/le-sauze.webp",
+    "info": {
+      "lumiplan": "sauze",
+      "statusPage": "https://www.sauze.com/ski/bulletin-neige/",
+      "tourismOffice": {
+        "phone": "04 92 81 05 61",
+        "url": "https://www.sauze.com/votre-sejour/office-de-tourisme/"
+      },
+      "skipass": "https://forfaits.sauze.com/fr/"
+    }
   },
   {
     "id": "la-foux",
@@ -207,6 +225,15 @@
       }
     ],
     "colorIndex": 3,
-    "logo": "logos/la-foux.webp"
+    "logo": "logos/la-foux.webp",
+    "info": {
+      "lumiplan": "val-d-allos",
+      "statusPage": "https://www.valdallos.com/ouverture-des-pistes.html",
+      "tourismOffice": {
+        "phone": "04 92 83 80 70",
+        "url": "https://www.valdallos.com/contact-office-de-tourisme.html"
+      },
+      "skipass": "https://www.valdallos.com/billetterie.html"
+    }
   }
 ]

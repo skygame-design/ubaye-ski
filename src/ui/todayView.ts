@@ -24,6 +24,8 @@ import {
   type Units,
 } from './format';
 import { ICON_SHARE } from './icons';
+import { liftsSummary } from './infoView';
+import type { StoredLifts } from '../lib/liftsStore';
 
 function scoreBadge(score: number, size: 'large' | 'small' = 'small'): string {
   return `<span class="score-badge ${size} ${scoreClass(score)}" title="${scoreLabel(score)}">${score}</span>`;
@@ -269,6 +271,7 @@ export function renderToday(
   powder: { alerts: PowderAlert[]; thresholdCm: number } | null = null,
   avalanche: AvalancheInfo = { bulletins: {}, corrections: [] },
   now: StationNow[] = [],
+  lifts: Record<string, StoredLifts | null> = {},
 ): string {
   const best = bestOptionOn(summaries, today);
   const hero = best
@@ -299,6 +302,7 @@ export function renderToday(
             ${scoreBadge(stationDay.score, 'large')}
           </header>
           ${station.note ? `<p class="meta station-note">${station.note}</p>` : ''}
+          ${liftsSummary(lifts[station.id]) ? `<p class="lifts-line">${liftsSummary(lifts[station.id])}</p>` : ''}
           ${renderAvalancheLine(station.avalancheMassif, avalanche)}
           ${renderWind(stationDay.levels, station.sectors, units)}
           ${renderSnowLine(stationDay.levels)}
@@ -311,6 +315,7 @@ export function renderToday(
             ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
             ${station.avalancheMassif ? `<a class="plan-button" href="#avalanche/${station.avalancheMassif}">⚠️ Bulletin avalanche</a>` : ''}
             ${station.webcams ? `<a class="plan-button" href="#webcams/${station.id}">📷 Webcams</a>` : ''}
+            ${station.info ? `<a class="plan-button" href="#infos/${station.id}">🚡 Ouvertures et infos</a>` : ''}
           </div>
           ${stationDay.levels
             .map((l) =>

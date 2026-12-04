@@ -1515,3 +1515,89 @@ details.sun ul {
   width: 18px;
   height: 18px;
 }
+
+/* ---------- Ouvertures et infos ---------- */
+.lifts-line {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
+.info-section {
+  margin-bottom: 16px;
+}
+
+.info-section h3 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.lift-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.lift-counts p {
+  margin: 4px 0;
+}
+
+.lift-counts strong {
+  font-size: 1.6rem;
+}
+
+.lift-sector summary {
+  color: var(--text);
+}
+
+.poi-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--grid);
+}
+
+.poi-status {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* État ouvert mis en avant par le gras ; fermé atténué (le libellé reste écrit). */
+.poi.status-open .poi-status {
+  color: var(--text);
+}
+
+.poi.status-closed .poi-status,
+.poi.status-out_period .poi-status {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.info-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 2.2;
+}
+
+.info-list a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Bulletin officiel affiché tel quel sur le site web. */
+.lumiplan-frame {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+}

@@ -33,6 +33,17 @@ export interface Webcams {
   cameras: Camera[];
 }
 
+/** Infos pratiques d'une station (relevées sur les sites officiels, à mettre à jour si besoin). */
+export interface StationInfo {
+  /** Identifiant du bulletin d'ouverture Lumiplan (bulletin.php?station=…). */
+  lumiplan?: string;
+  /** Page officielle des ouvertures de pistes et remontées. */
+  statusPage?: string;
+  tourismOffice?: { phone: string; url: string };
+  /** Achat des forfaits. */
+  skipass?: string;
+}
+
 /** Une station, telle que décrite dans src/data/stations.json. */
 export interface Station {
   id: string;
@@ -55,6 +66,8 @@ export interface Station {
    * position dans stations.json ; à fixer pour qu'une station garde sa couleur si la liste change.
    */
   colorIndex?: number;
+  /** Infos pratiques et bulletin d'ouverture (facultatif). */
+  info?: StationInfo;
   /** Massif du bulletin d'avalanche Météo-France (facultatif) : « ubaye ». */
   avalancheMassif?: string;
 }

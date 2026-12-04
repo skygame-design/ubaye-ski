@@ -1,6 +1,6 @@
 // Point d'entrée de l'application : en-tête, onglets, chargement des données, choix de l'écran.
 import './style.css';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { registerSW } from 'virtual:pwa-register';
 import stationsData from './data/stations.json';
 import { findPowderAlerts, type PowderAlert } from './lib/alerts';
@@ -29,6 +29,8 @@ import { buildSummaries, type StationSummary } from './lib/summary';
 import type { ForecastBundle } from './lib/types';
 import { renderAvalanche } from './ui/avalancheView';
 import { renderWebcams } from './ui/webcamView';
+import { renderInfo } from './ui/infoView';
+import { loadLifts, type StoredLifts } from './lib/liftsStore';
 import { setupPullToRefresh } from './ui/pullToRefresh';
 import { shareText } from './ui/share';
 import { buildShareText } from './lib/shareText';
@@ -78,6 +80,8 @@ const state: {
   bulletins: Record<string, BraSummary | null>;
   /** Zoom du plan des pistes et du bulletin (largeur des images en %). */
   planZoom: number;
+  /** Bulletins d'ouverture des pistes et remontées par station (APK seulement). */
+  lifts: Record<string, StoredLifts | null>;
   /** Nettoyage de l'écran précédent (destruction des graphiques). */
   cleanup: (() => void) | null;
 } = {
@@ -91,6 +95,7 @@ const state: {
   historyLoading: false,
   bulletins: {},
   planZoom: ZOOM_LEVELS[0],
+  lifts: {},
   cleanup: null,
 };
 
@@ -100,6 +105,10 @@ const PLAN_PREFIX = '#plan/';
 const AVALANCHE_PREFIX = '#avalanche/';
 /** Préfixe de l'adresse des webcams : #webcams/pra-loup… */
 const WEBCAMS_PREFIX = '#webcams/';
+/** Préfixe de l'adresse « Ouvertures et infos » : #infos/pra-loup… */
+const INFOS_PREFIX = '#infos/';
+/** Écrans ouverts depuis une carte (avec bouton Retour). */
+const DETAIL_PREFIXES = [PLAN_PREFIX, AVALANCHE_PREFIX, WEBCAMS_PREFIX, INFOS_PREFIX];
 /** Nombre ajouté aux adresses des images de webcams pour les recharger (« Actualiser »). */
 let webcamRefresh = Date.now();
 
@@ -110,6 +119,26 @@ const MASSIF_NAMES: Record<string, string> = {
 };
 const massifs = [...new Set(stations.map((s) => s.avalancheMassif).filter((m) => m !== undefined))];
 
+/** Lecture d'une page par requête native (APK) : pas de restriction CORS. */
+async function fetchTextNative(url: string): Promise<string> {
+  const response = await CapacitorHttp.get({ url, responseType: 'text' });
+  if (response.status !== 200) throw new Error(`HTTP ${response.status}`);
+  return String(response.data);
+}
+
+/** Charge les ouvertures des pistes et remontées (APK seulement), puis réaffiche l'écran. */
+async function loadAllLifts(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  await Promise.all(
+    stations
+      .filter((s) => s.info?.lumiplan)
+      .map(async (s) => {
+        state.lifts[s.id] = await loadLifts(s.info!.lumiplan!, fetchTextNative);
+      }),
+  );
+  renderView();
+}
+
 /** Charge les bulletins d'avalanche (site, ou copie locale), puis réaffiche l'écran. */
 async function loadBulletins(): Promise<void> {
   for (const massif of massifs) state.bulletins[massif] = await loadBra(massif);
@@ -118,11 +147,7 @@ async function loadBulletins(): Promise<void> {
 }
 
 function currentHash(): string {
-  if (
-    [PLAN_PREFIX, AVALANCHE_PREFIX, WEBCAMS_PREFIX].some((prefix) =>
-      location.hash.startsWith(prefix),
-    )
-  ) {
+  if (DETAIL_PREFIXES.some((prefix) => location.hash.startsWith(prefix))) {
     return location.hash;
   }
   return VIEWS.some((v) => v.hash === location.hash) ? location.hash : VIEWS[0].hash;
@@ -272,6 +297,15 @@ function renderView(): void {
     return;
   }
 
+  // Ouvertures et infos pratiques : affichées même sans prévisions météo.
+  if (hash.startsWith(INFOS_PREFIX)) {
+    const station = stations.find((s) => s.id === hash.slice(INFOS_PREFIX.length));
+    content.innerHTML = station
+      ? renderInfo(station, state.lifts[station.id] ?? null, Capacitor.isNativePlatform())
+      : '<p class="meta">Station inconnue.</p>';
+    return;
+  }
+
   // Webcams : affichées même sans prévisions météo.
   if (hash.startsWith(WEBCAMS_PREFIX)) {
     const station = stations.find((s) => s.id === hash.slice(WEBCAMS_PREFIX.length));
@@ -323,6 +357,7 @@ function renderView(): void {
       powder,
       { bulletins: state.bulletins, corrections: correctedForecast()?.corrections ?? [] },
       now,
+      state.lifts,
     );
   }
 }
@@ -338,6 +373,7 @@ async function refresh(force: boolean): Promise<void> {
   status.innerHTML = renderStatus(state.result);
   renderView();
   syncNotifications();
+  void loadAllLifts();
   button.disabled = false;
   button.classList.remove('spinning');
 }
@@ -468,11 +504,7 @@ function main(): void {
   window.addEventListener('hashchange', () => {
     renderView();
     // Plan, bulletin et webcams s'ouvrent en haut de page (pas à la hauteur de la carte cliquée).
-    if (
-      [PLAN_PREFIX, AVALANCHE_PREFIX, WEBCAMS_PREFIX].some((prefix) =>
-        location.hash.startsWith(prefix),
-      )
-    ) {
+    if (DETAIL_PREFIXES.some((prefix) => location.hash.startsWith(prefix))) {
       window.scrollTo(0, 0);
     }
   });
