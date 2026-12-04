@@ -51,7 +51,23 @@
       "pdf": "plans/pra-loup.pdf"
     },
     "avalancheMassif": "ubaye",
-    "webcams": "https://www.praloup.com/webcams/"
+    "webcams": {
+      "page": "https://www.praloup.com/webcams/",
+      "cameras": [
+        {
+          "name": "Station (Pra Loup 1600)",
+          "embed": "https://www.skaping.com/pra-loup/station"
+        },
+        {
+          "name": "Molanès",
+          "embed": "https://www.skaping.com/pra-loup/molanes"
+        },
+        {
+          "name": "Péguiéou",
+          "embed": "https://www.skaping.com/pra-loup/peguieou"
+        }
+      ]
+    }
   },
   {
     "id": "le-sauze",
@@ -97,7 +113,31 @@
       "pdf": "plans/le-sauze.pdf"
     },
     "avalancheMassif": "ubaye",
-    "webcams": "https://www.sauze.com/webcams/"
+    "webcams": {
+      "page": "https://www.sauze.com/webcams/",
+      "cameras": [
+        {
+          "name": "Le Brec",
+          "image": "https://broadcast.viewsurf.com/544939ad56b1aec93837d36ed8daa377/capture/16214/posterRedirect"
+        },
+        {
+          "name": "Sauze 1700 – Pistes",
+          "image": "https://broadcast.viewsurf.com/544939ad56b1aec93837d36ed8daa377/capture/19814/posterRedirect"
+        },
+        {
+          "name": "Sauze 1700 – Station",
+          "image": "https://broadcast.viewsurf.com/544939ad56b1aec93837d36ed8daa377/capture/19812/posterRedirect"
+        },
+        {
+          "name": "La Savonnette",
+          "image": "https://broadcast.viewsurf.com/544939ad56b1aec93837d36ed8daa377/capture/12278/posterRedirect"
+        },
+        {
+          "name": "Tyrolienne du Sauze",
+          "image": "https://broadcast.viewsurf.com/544939ad56b1aec93837d36ed8daa377/capture/20562/posterRedirect"
+        }
+      ]
+    }
   },
   {
     "id": "la-foux",
@@ -121,7 +161,27 @@
     "pisteMap": {
       "image": "plans/la-foux.webp"
     },
-    "webcams": "https://www.valdallos.com/webcams.html",
+    "webcams": {
+      "page": "https://www.valdallos.com/webcams.html",
+      "cameras": [
+        {
+          "name": "Départ TS Observatoire (2140 m)",
+          "embed": "https://app.webcam-hd.com/valdallos/observatoire"
+        },
+        {
+          "name": "Sommet Marin Pascal",
+          "embed": "https://app.webcam-hd.com/valdallos/sommet-marin-pascal"
+        },
+        {
+          "name": "Front de neige",
+          "embed": "https://app.webcam-hd.com/valdallos/front-de-neige"
+        },
+        {
+          "name": "Centre station",
+          "embed": "https://app.webcam-hd.com/valdallos/centre-station"
+        }
+      ]
+    },
     "sectors": [
       {
         "name": "Observatoire – La Chaup",

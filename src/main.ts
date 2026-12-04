@@ -25,6 +25,7 @@ import { correctSnowDepth, type Correction } from './lib/snowCorrection';
 import { buildSummaries, type StationSummary } from './lib/summary';
 import type { ForecastBundle } from './lib/types';
 import { renderAvalanche } from './ui/avalancheView';
+import { renderWebcams } from './ui/webcamView';
 import type { Station } from './lib/types';
 import type { HistoryFile } from './lib/history';
 import { loadHistory } from './lib/historyStore';
@@ -90,6 +91,10 @@ const state: {
 const PLAN_PREFIX = '#plan/';
 /** Préfixe de l'adresse des bulletins d'avalanche : #avalanche/ubaye… */
 const AVALANCHE_PREFIX = '#avalanche/';
+/** Préfixe de l'adresse des webcams : #webcams/pra-loup… */
+const WEBCAMS_PREFIX = '#webcams/';
+/** Nombre ajouté aux adresses des images de webcams pour les recharger (« Actualiser »). */
+let webcamRefresh = Date.now();
 
 /** Massifs des bulletins d'avalanche, et leur nom affiché. */
 const MASSIF_NAMES: Record<string, string> = {
@@ -106,7 +111,11 @@ async function loadBulletins(): Promise<void> {
 }
 
 function currentHash(): string {
-  if (location.hash.startsWith(PLAN_PREFIX) || location.hash.startsWith(AVALANCHE_PREFIX)) {
+  if (
+    [PLAN_PREFIX, AVALANCHE_PREFIX, WEBCAMS_PREFIX].some((prefix) =>
+      location.hash.startsWith(prefix),
+    )
+  ) {
     return location.hash;
   }
   return VIEWS.some((v) => v.hash === location.hash) ? location.hash : VIEWS[0].hash;
@@ -247,6 +256,15 @@ function renderView(): void {
     // Dans l'APK, le PDF ne peut pas s'afficher : le lien n'est proposé que sur le site web.
     content.innerHTML = station
       ? renderPlan(station, state.planZoom, !notificationsSupported())
+      : '<p class="meta">Station inconnue.</p>';
+    return;
+  }
+
+  // Webcams : affichées même sans prévisions météo.
+  if (hash.startsWith(WEBCAMS_PREFIX)) {
+    const station = stations.find((s) => s.id === hash.slice(WEBCAMS_PREFIX.length));
+    content.innerHTML = station
+      ? renderWebcams(station, webcamRefresh)
       : '<p class="meta">Station inconnue.</p>';
     return;
   }
@@ -421,7 +439,17 @@ function main(): void {
     </main>`;
 
   document.querySelector('#refresh')!.addEventListener('click', () => refresh(true));
-  window.addEventListener('hashchange', renderView);
+  window.addEventListener('hashchange', () => {
+    renderView();
+    // Plan, bulletin et webcams s'ouvrent en haut de page (pas à la hauteur de la carte cliquée).
+    if (
+      [PLAN_PREFIX, AVALANCHE_PREFIX, WEBCAMS_PREFIX].some((prefix) =>
+        location.hash.startsWith(prefix),
+      )
+    ) {
+      window.scrollTo(0, 0);
+    }
+  });
 
   const content = document.querySelector<HTMLElement>('#content')!;
 
@@ -432,6 +460,17 @@ function main(): void {
     const zoomButton = target.closest<HTMLButtonElement>('[data-zoom]');
     const periodButton = target.closest<HTMLButtonElement>('[data-period]');
     const metricButton = target.closest<HTMLButtonElement>('[data-metric]');
+    // Retour : écran précédent, ou Aujourd'hui si l'écran a été ouvert directement.
+    if (target.closest('[data-back]')) {
+      if (history.length > 1) history.back();
+      else location.hash = '#aujourdhui';
+      return;
+    }
+    if (target.closest('#webcams-refresh')) {
+      webcamRefresh = Date.now();
+      renderView();
+      return;
+    }
     if (metricButton) {
       state.compareMetric = metricButton.dataset.metric!;
       renderView();

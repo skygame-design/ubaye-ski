@@ -22,7 +22,14 @@ describe('stations.json', () => {
 
   it('liens webcams en https, massifs connus, secteurs valides', () => {
     for (const s of stations) {
-      if (s.webcams) expect(s.webcams).toMatch(/^https:\/\//);
+      if (s.webcams) {
+        expect(s.webcams.page).toMatch(/^https:\/\//);
+        for (const cam of s.webcams.cameras) {
+          // Chaque caméra a exactement une source : image ou lecteur, en https.
+          expect([cam.image, cam.embed].filter(Boolean)).toHaveLength(1);
+          expect(cam.image ?? cam.embed).toMatch(/^https:\/\//);
+        }
+      }
       if (s.avalancheMassif) expect(MASSIFS).toContain(s.avalancheMassif);
       for (const sector of s.sectors ?? []) {
         expect(sector.aspect).toBeGreaterThanOrEqual(0);

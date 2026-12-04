@@ -24,12 +24,12 @@ station et par altitude, expliqué critère par critère.
 
 ## Utiliser l'appli
 
-| Écran           | Adresse        | Contenu                                                                                           |
-| --------------- | -------------- | ------------------------------------------------------------------------------------------------- |
-| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour ; score et météo par station et altitude ; « Pourquoi ce score ? »       |
-| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★      |
-| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine   |
-| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos |
+| Écran           | Adresse        | Contenu                                                                                                                                                   |
+| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour (station au meilleur score moyen, avec sa meilleure altitude) ; score et météo par station et altitude ; « Pourquoi ce score ? » |
+| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★                                                              |
+| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine                                                           |
+| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos                                                         |
 
 - **Couleurs des scores** (Semaine, badges) : orange = mauvais/médiocre, gris = moyen, bleu =
   bon/excellent. Échelle choisie pour rester lisible avec un daltonisme (écart de couleur ≥ 14
@@ -70,6 +70,9 @@ station et par altitude, expliqué critère par critère.
   lit directement les fichiers TypeScript.
 
 ### Consolidation multi-modèles de la neige fraîche
+
+- **Neige fraîche affichée = moyenne des 3 modèles** quand au moins 2 répondent (sinon celle du
+  modèle principal), dans l'appli comme dans l'historique.
 
 - En plus de la prévision principale, l'appli demande à Open-Meteo (même service, **sans clé**)
   la neige fraîche prévue par **3 modèles** : **AROME** (Météo-France, le plus précis sur les
@@ -119,8 +122,12 @@ scripts/update-bra.mjs`.
   (octobre 2025, valdallos.com) ; 5 secteurs dont l'exposition est calculée avec l'IGN :
   Observatoire – La Chaup, Plateau – Aiguille, Marin Pascal – Tardée, Vescal – Signal, Pouret –
   Ubaguets (tous orientés nord-est).
-- **Webcams** : bouton « 📷 Webcams » dans chaque carte, vers la page officielle de la station
-  (ouverte dans le navigateur).
+- **Webcams** : bouton « 📷 Webcams » dans chaque carte → écran `#webcams/<station>` **dans
+  l'appli** : images Viewsurf (Le Sauze, bouton « Actualiser les images ») et lecteurs Skaping
+  (Pra Loup) ou webcam-hd (La Foux). Les sites des stations eux-mêmes refusent d'être intégrés :
+  un lien « Voir sur le site de la station » reste disponible. Liste dans `stations.json`
+  (`webcams.cameras`, chacune avec `image` **ou** `embed`).
+- **Bouton « ← Retour »** en haut du plan des pistes, du bulletin d'avalanche et des webcams.
 - Couleurs des stations : bleu, jaune, rouge (validées pour les daltoniens), chacune avec son
   motif de trait et sa forme de point dans les graphiques. Le champ facultatif `colorIndex` de
   `stations.json` fixe la couleur d'une station (0 bleu, 1 jaune, 2 turquoise, 3 rouge).

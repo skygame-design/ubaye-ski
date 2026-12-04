@@ -2,6 +2,7 @@
 // Adresse : #plan/<identifiant de la station> (ex. #plan/pra-loup).
 import type { Station } from '../lib/types';
 import { compassName } from '../lib/wind';
+import { backButton } from './format';
 
 /** Niveaux de zoom proposés (largeur de l'image en % de l'écran). */
 export const ZOOM_LEVELS = [100, 150, 200, 300];
@@ -26,6 +27,7 @@ export function renderPlan(station: Station, zoom: number, showPdfLink: boolean)
       : '';
 
   return `
+    ${backButton()}
     <div class="view-head">
       <h2 class="view-title">Plan des pistes – ${station.name}</h2>
       <div class="segmented" role="group" aria-label="Zoom">${zoomButtons}</div>

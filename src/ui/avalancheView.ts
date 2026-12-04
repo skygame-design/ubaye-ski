@@ -3,6 +3,7 @@
 import { riskLabel, type BraSummary } from '../lib/bra';
 import { braFileUrl } from '../lib/braStore';
 import type { Station } from '../lib/types';
+import { backButton } from './format';
 import { ZOOM_LEVELS } from './planView';
 
 /** Pastille de risque : chiffre et libellé toujours écrits (la couleur n'est qu'un repère). */
@@ -41,7 +42,7 @@ export function renderAvalanche(
   showPdfLink: boolean,
 ): string {
   const concerned = stations.map((s) => s.name).join(', ');
-  const head = `<h2 class="view-title">Bulletin d’avalanche – massif ${massifName}</h2>
+  const head = `${backButton()}<h2 class="view-title">Bulletin d’avalanche – massif ${massifName}</h2>
     <p class="meta">Stations concernées : ${concerned}. Source : Météo-France. Valable en dehors des pistes balisées et ouvertes.</p>`;
 
   if (!bra) {

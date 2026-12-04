@@ -79,3 +79,8 @@ export function scoreLabel(score: number): string {
 export function scoreClass(score: number): string {
   return `score-${Math.min(5, Math.floor(score / 20) + 1)}`;
 }
+
+/** Bouton « Retour » des écrans ouverts depuis une carte (plan, bulletin, webcams). */
+export function backButton(): string {
+  return '<button type="button" class="back-button" data-back>← Retour</button>';
+}

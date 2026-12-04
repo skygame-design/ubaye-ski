@@ -17,6 +17,22 @@ export interface Sector {
   aspect: number;
 }
 
+/**
+ * Une webcam : soit une image (dernière vue, ex. Viewsurf), soit un lecteur à intégrer
+ * (ex. Skaping, webcam-hd), fourni par le prestataire de la station.
+ */
+export interface Camera {
+  name: string;
+  image?: string;
+  embed?: string;
+}
+
+export interface Webcams {
+  /** Page officielle des webcams (lien « voir sur le site »). */
+  page: string;
+  cameras: Camera[];
+}
+
 /** Une station, telle que décrite dans src/data/stations.json. */
 export interface Station {
   id: string;
@@ -28,8 +44,8 @@ export interface Station {
   sectors?: Sector[];
   /** Plan des pistes (facultatif) : image affichée dans l'appli et PDF d'origine s'il existe. */
   pisteMap?: { image: string; pdf?: string };
-  /** Page officielle des webcams de la station (facultatif). */
-  webcams?: string;
+  /** Webcams de la station (facultatif) : page officielle et caméras affichées dans l'appli. */
+  webcams?: Webcams;
   /** Remarque affichée sous le nom (facultatif) : « Reliée à Pra Loup… ». */
   note?: string;
   /**

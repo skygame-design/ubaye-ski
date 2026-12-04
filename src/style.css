@@ -971,3 +971,53 @@ details summary {
   font-size: 0.8rem;
   font-weight: 400;
 }
+
+/* Bouton « Retour » (plan des pistes, bulletin d'avalanche, webcams). */
+.back-button {
+  margin: 4px 0 8px;
+  color: var(--text);
+}
+
+/* ---------- Écran Webcams ---------- */
+.webcams {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+@media (min-width: 1000px) {
+  .webcams {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.webcam {
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.webcam figcaption {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* Format 16/9 pour les images comme pour les lecteurs. */
+.webcam-media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--grid);
+}
+
+.webcam-media img,
+.webcam-media iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+}

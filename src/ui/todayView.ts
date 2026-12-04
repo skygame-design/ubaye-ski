@@ -188,10 +188,10 @@ export function renderToday(
       <section class="hero">
         <p class="hero-label">Meilleure option aujourd'hui</p>
         <div class="hero-body">
-          ${scoreBadge(best.levelDay.score.score, 'large')}
+          ${scoreBadge(best.stationDay.score, 'large')}
           <div>
             <p class="hero-title">${best.station.name}</p>
-            <p>${best.levelDay.level.label} · ${best.levelDay.level.elevation} m · ${scoreLabel(best.levelDay.score.score)}</p>
+            <p>${scoreLabel(best.stationDay.score)} · le mieux : ${best.levelDay.level.label.toLowerCase()} (${best.levelDay.level.elevation} m) ${scoreBadge(best.levelDay.score.score)}</p>
           </div>
         </div>
       </section>`
@@ -213,7 +213,7 @@ export function renderToday(
           <div class="card-links">
             ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
             ${station.avalancheMassif ? `<a class="plan-button" href="#avalanche/${station.avalancheMassif}">⚠️ Bulletin avalanche</a>` : ''}
-            ${station.webcams ? `<a class="plan-button" href="${station.webcams}" target="_blank" rel="noopener">📷 Webcams</a>` : ''}
+            ${station.webcams ? `<a class="plan-button" href="#webcams/${station.id}">📷 Webcams</a>` : ''}
           </div>
           ${stationDay.levels
             .map((l) =>
