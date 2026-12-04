@@ -20,6 +20,7 @@ Objectifs de l'utilisateur :
 ## 2. Contraintes et règles de travail
 
 - Environnement : tablette Android seule + Claude Code (web). Aucune compilation locale Android possible : **l'APK est compilé par GitHub Actions**.
+- **Toutes les réponses à l'utilisateur sont en français.**
 - Interface et commentaires en **français**. Noms de variables et de fonctions en **anglais**.
 - Interface **mobile-first**, pensée pour un écran de tablette (≈ 11") en portrait et paysage.
 - Pas de secrets, de clés ou de jetons dans le dépôt. Aucune dépendance payante.
