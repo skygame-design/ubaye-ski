@@ -24,12 +24,12 @@ station et par altitude, expliqué critère par critère.
 
 ## Utiliser l'appli
 
-| Écran           | Adresse        | Contenu                                                                                                                                                                                                  |
-| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour (station au meilleur score moyen, avec sa meilleure altitude) ; score et météo par station, haut et bas du domaine côte à côte ; détails repliables ; « Pourquoi ces scores ? » |
-| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★ ; sur téléphone, jours en lignes (défilement vertical)                                                      |
-| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine                                                                                                          |
-| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos                                                                                                        |
+| Écran           | Adresse        | Contenu                                                                                                                                                                      |
+| --------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour (station au meilleur score moyen, avec sa meilleure altitude) ; score et météo par station, haut et bas du domaine côte à côte ; détails repliables |
+| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★ ; sur téléphone, jours en lignes (défilement vertical)                          |
+| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine                                                                              |
+| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, profil du score (poids et pénalités en réglages avancés), unités, remise à zéro, À propos                                             |
 
 - **Couleurs des scores** (Semaine, badges) : orange = mauvais/médiocre, gris = moyen, bleu =
   bon/excellent. Échelle choisie pour rester lisible avec un daltonisme (écart de couleur ≥ 14
@@ -213,12 +213,12 @@ téléphone) :
    d'avalanche » ;
 2. **Haut** et **Bas** du domaine côte à côte : score, temps, températures, neige fraîche, neige
    au sol, rafales ;
-3. cinq lignes repliables : **🌤️ Météo heure par heure** (neige attendue d'ici 24 h visible, frise
+3. quatre lignes repliables : **🌤️ Météo heure par heure** (neige attendue d'ici 24 h visible, frise
    des prochaines heures dépliée), **🧭 Vent** (direction et rafales visibles, versants et
    secteurs abrités dépliés), **❄️ Neige** (limite pluie-neige visible, avec « ⚠ pluie
    possible » ou « ⚠ prévision incertaine » si besoin ; isotherme, avis des modèles, cumul de la
    saison et recalage Météo-France dépliés), **☀️ Soleil** (lever → coucher, puis chaque
-   secteur), **🧮 Pourquoi ces scores ?** (calcul détaillé pour chaque altitude) ;
+   secteur) ;
 4. une rangée de raccourcis : Plan, Avalanche, Webcams, Ouvertures.
 
 Ce qu'on y trouve :
@@ -356,8 +356,19 @@ peut sous-estimer l'enneigement réel des pistes.
 
 ## Score de journée de ski (0 à 100)
 
-Calculé par `src/lib/score.ts`. Valeurs par défaut dans `src/config/scoreConfig.ts` ; les poids
-et pénalités se règlent aussi dans l'écran **Réglages**.
+Calculé par `src/lib/score.ts`. Valeurs par défaut dans `src/config/scoreConfig.ts`.
+
+Dans **Réglages**, on choisit un **profil** (`SCORE_PROFILES` dans `src/lib/settings.ts`) :
+
+| Profil                   | Neige fraîche | Neige au sol | Rafales | Visibilité | Soleil | Température |
+| ------------------------ | ------------: | -----------: | ------: | ---------: | -----: | ----------: |
+| ❄️ Poudreuse             |            45 |           20 |      15 |          8 |      7 |           5 |
+| ⚖️ Équilibré (défaut)    |            25 |           20 |      15 |         15 |     15 |          10 |
+| ☀️ Grand beau et confort |            10 |           20 |      20 |         15 |     20 |          15 |
+
+Les curseurs des poids et des pénalités restent disponibles, repliés dans « Réglages avancés » ;
+dès qu'on en touche un, le réglage devient « personnalisé ». Le tableau ci-dessous donne le profil
+Équilibré.
 
 | Critère                        | Points | Note maximale quand…                         |
 | ------------------------------ | -----: | -------------------------------------------- |

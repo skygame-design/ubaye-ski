@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SCORE_CONFIG } from '../config/scoreConfig';
 import type { KeyValueStorage } from './cache';
 import {
+  applyProfile,
+  currentProfile,
   DEFAULT_SETTINGS,
   loadSettings,
   makeFavorite,
@@ -10,6 +12,7 @@ import {
   maxScore,
   parseSettings,
   saveSettings,
+  SCORE_PROFILES,
   toScoreConfig,
 } from './settings';
 
@@ -131,5 +134,32 @@ describe('ordre des stations et favorite', () => {
   it('ordre relu depuis le stockage (valeurs incorrectes ignorées)', () => {
     expect(parseSettings({ stationOrder: ['la-foux', 3, null] }).stationOrder).toEqual(['la-foux']);
     expect(parseSettings(null).stationOrder).toEqual([]);
+  });
+});
+
+describe('profils du score', () => {
+  it('chaque profil fait 100 points', () => {
+    for (const profile of SCORE_PROFILES) {
+      const total = Object.values(profile.weights).reduce((sum, w) => sum + w, 0);
+      expect(total, profile.name).toBe(100);
+    }
+  });
+
+  it('les réglages par défaut correspondent au profil « Équilibré »', () => {
+    expect(currentProfile(DEFAULT_SETTINGS)?.id).toBe('balanced');
+  });
+
+  it('appliquer un profil change les poids et garde le reste', () => {
+    const base = { ...DEFAULT_SETTINGS, hiddenStations: ['le-sauze'] };
+    const powder = applyProfile(base, 'powder');
+    expect(currentProfile(powder)?.id).toBe('powder');
+    expect(powder.weights.freshSnow).toBe(45);
+    expect(powder.hiddenStations).toEqual(['le-sauze']);
+    expect(applyProfile(base, 'inconnu')).toBe(base);
+  });
+
+  it('un curseur modifié donne un réglage personnalisé', () => {
+    const custom = { ...DEFAULT_SETTINGS, weights: { ...DEFAULT_SETTINGS.weights, wind: 16 } };
+    expect(currentProfile(custom)).toBeNull();
   });
 });

@@ -12,6 +12,8 @@ import {
 } from './lib/notifications';
 import {
   DEFAULT_SETTINGS,
+  applyProfile,
+  currentProfile,
   loadSettings,
   makeFavorite,
   moveStation,
@@ -49,7 +51,13 @@ import {
   type Period,
 } from './ui/compareView';
 import { todayInParis } from './ui/format';
-import { alertsHowText, renderSettings, sliderText, totalText } from './ui/settingsView';
+import {
+  alertsHowText,
+  profileText,
+  renderSettings,
+  sliderText,
+  totalText,
+} from './ui/settingsView';
 import { renderPlan, ZOOM_LEVELS } from './ui/planView';
 import { renderToday } from './ui/todayView';
 import { renderWeek } from './ui/weekView';
@@ -429,12 +437,25 @@ function onSettingsInput(input: HTMLInputElement): void {
     return;
   }
 
+  if (input.name === 'profile') {
+    // Nouveau profil : les curseurs des réglages avancés sont redessinés avec ses valeurs.
+    updateSettings(applyProfile(current, input.value));
+    renderView();
+    return;
+  }
+
   const [group, key] = input.name.split('.');
   if (group === 'weights' || group === 'penalties') {
     const value = Number(input.value);
     updateSettings({ ...current, [group]: { ...current[group], [key]: value } });
     input.parentElement!.querySelector('output')!.textContent = sliderText(input.name, value);
     form.querySelector('#weights-total')!.textContent = totalText(state.settings);
+    // Le curseur peut faire quitter un profil (ou y revenir) : on met à jour le choix affiché.
+    const profile = currentProfile(state.settings)?.id;
+    form.querySelectorAll<HTMLInputElement>('input[name="profile"]').forEach((radio) => {
+      radio.checked = radio.value === profile;
+    });
+    form.querySelector('#profile-text')!.textContent = profileText(state.settings);
   } else if (group === 'units') {
     updateSettings({ ...current, units: { ...current.units, [key]: input.value } });
   } else if (group === 'alerts') {

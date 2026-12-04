@@ -45,6 +45,72 @@ export const DEFAULT_SETTINGS: Settings = {
   alerts: { enabled: false, thresholdCm: 20, daysBefore: 1, hour: 18, requireAgreement: false },
 };
 
+/**
+ * Profils du score : des jeux de poids et de pénalités tout prêts, plus parlants que les
+ * curseurs. « Équilibré » correspond aux réglages par défaut. Chaque profil fait 100 points.
+ */
+export interface ScoreProfile {
+  id: 'powder' | 'balanced' | 'comfort';
+  icon: string;
+  name: string;
+  description: string;
+  weights: Settings['weights'];
+  penalties: Settings['penalties'];
+}
+
+export const SCORE_PROFILES: ScoreProfile[] = [
+  {
+    id: 'powder',
+    icon: '❄️',
+    name: 'Poudreuse',
+    description: 'La neige fraîche avant tout ; le soleil et les nuages comptent peu.',
+    weights: { freshSnow: 45, snowDepth: 20, temperature: 5, wind: 15, visibility: 8, sunshine: 7 },
+    penalties: { rain: 40, strongWind: 30 },
+  },
+  {
+    id: 'balanced',
+    icon: '⚖️',
+    name: 'Équilibré',
+    description: 'Neige, météo et confort à parts égales (réglage par défaut).',
+    weights: { ...DEFAULT_SETTINGS.weights },
+    penalties: { ...DEFAULT_SETTINGS.penalties },
+  },
+  {
+    id: 'comfort',
+    icon: '☀️',
+    name: 'Grand beau et confort',
+    description:
+      'Soleil, bonne visibilité, peu de vent et douceur ; la neige fraîche compte moins.',
+    weights: {
+      freshSnow: 10,
+      snowDepth: 20,
+      temperature: 15,
+      wind: 20,
+      visibility: 15,
+      sunshine: 20,
+    },
+    penalties: { rain: 40, strongWind: 30 },
+  },
+];
+
+/** Profil correspondant exactement aux poids et pénalités choisis (null : réglage personnalisé). */
+export function currentProfile(settings: Settings): ScoreProfile | null {
+  const same = <T extends object>(a: T, b: T) =>
+    (Object.keys(a) as (keyof T)[]).every((key) => a[key] === b[key]);
+  return (
+    SCORE_PROFILES.find(
+      (p) => same(p.weights, settings.weights) && same(p.penalties, settings.penalties),
+    ) ?? null
+  );
+}
+
+/** Applique un profil : remplace les poids et les pénalités, garde les autres réglages. */
+export function applyProfile(settings: Settings, id: string): Settings {
+  const profile = SCORE_PROFILES.find((p) => p.id === id);
+  if (!profile) return settings;
+  return { ...settings, weights: { ...profile.weights }, penalties: { ...profile.penalties } };
+}
+
 /** Bornes des curseurs de réglage (en points). */
 export const POINTS_RANGE = { min: 0, max: 50 };
 

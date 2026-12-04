@@ -1,10 +1,9 @@
 // Écran « Aujourd'hui » : score de chaque station, résumé météo, meilleure option du jour.
 // Chaque carte montre d'abord l'essentiel (score, haut et bas du domaine côte à côte, prochaines
-// heures) ; le détail (vent, neige, soleil, calcul du score) se déplie d'un toucher.
+// heures) ; le détail (météo heure par heure, vent, neige, soleil) se déplie d'un toucher.
 import { spotText, type PowderAlert } from '../lib/alerts';
 import type { BraSummary } from '../lib/bra';
 import { agreementText, consensusValuesText, snowConsensus } from '../lib/consensus';
-import type { ScoreDetail } from '../lib/score';
 import type { Correction } from '../lib/snowCorrection';
 import type { StationNow } from '../lib/now';
 import { snowLine } from '../lib/snowLine';
@@ -32,22 +31,6 @@ import { seasonTotal } from '../lib/season';
 
 function scoreBadge(score: number, size: 'large' | 'small' = 'small'): string {
   return `<span class="score-badge ${size} ${scoreClass(score)}" title="${scoreLabel(score)}">${score}</span>`;
-}
-
-/** Valeur d'un critère, convertie si c'est une température ou un vent. */
-function detailValue(detail: ScoreDetail, units: Units): string {
-  if (detail.missing) return 'donnée absente';
-  if (detail.unit === '°C') return showTemperature(detail.value, units);
-  if (detail.unit === 'km/h') return showWind(detail.value, units);
-  return show(detail.value, detail.unit, 1);
-}
-
-function renderDetailRow(detail: ScoreDetail, units: Units): string {
-  const sign = detail.points > 0 ? '+' : '';
-  const points = `${sign}${Math.round(detail.points * 10) / 10}`;
-  const max = detail.points < 0 ? `−${detail.maxPoints}` : `${detail.maxPoints}`;
-  const value = detailValue(detail, units);
-  return `<tr><td>${detail.label}</td><td>${value}</td><td class="num">${points} / ${max}</td></tr>`;
 }
 
 /** Données Météo-France pour l'écran : bulletins par massif et recalages de la neige au sol. */
@@ -93,24 +76,6 @@ function renderLevel(
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
       </ul>
     </div>`;
-}
-
-/** « Pourquoi ce score ? » : détail du calcul pour chaque altitude, replié par défaut. */
-function renderWhy(levels: LevelDay[], units: Units): string {
-  const tables = topFirst(levels)
-    .map(
-      ({ level, score }) => `
-        <p class="why-level">${level.label} · ${level.elevation} m : <strong>${score.score}</strong></p>
-        <table class="details-table">
-          <tbody>${score.details.map((d) => renderDetailRow(d, units)).join('')}</tbody>
-        </table>`,
-    )
-    .join('');
-  return `
-    <details class="fold">
-      <summary>🧮 Pourquoi ces scores ?</summary>
-      <div class="fold-body">${tables}</div>
-    </details>`;
 }
 
 /** Bandeau des alertes poudreuse (jours à venir où la chute atteint le seuil choisi). */
@@ -468,7 +433,6 @@ export function renderToday(
             ${renderWind(levels, station.sectors, units)}
             ${renderSnow(station, levels, today, history, avalanche.corrections)}
             ${renderSun(station, today)}
-            ${renderWhy(levels, units)}
           </div>
           ${renderLinks(station)}
         </article>`;

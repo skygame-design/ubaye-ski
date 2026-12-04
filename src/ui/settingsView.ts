@@ -1,9 +1,12 @@
-// Écran « Réglages » : stations affichées, alertes poudreuse, poids du score, unités.
+// Écran « Réglages » : stations affichées, alertes poudreuse, profil du score (et, repliés,
+// ses poids et pénalités), unités.
 // Chaque modification est enregistrée immédiatement (voir main.ts).
 import { notificationsSupported } from '../lib/notifications';
 import { timingText } from '../lib/alerts';
 import {
   ALERT_HOUR_RANGE,
+  currentProfile,
+  SCORE_PROFILES,
   ALERT_THRESHOLD_RANGE,
   maxScore,
   orderBy,
@@ -133,6 +136,45 @@ export function totalText(settings: Settings): string {
   return `Score maximal : ${total} points (${effect}).`;
 }
 
+/** Texte sous les profils : vide si un profil est choisi, sinon « réglage personnalisé ». */
+export function profileText(settings: Settings): string {
+  return currentProfile(settings)
+    ? ''
+    : 'Réglage personnalisé (curseurs des réglages avancés). Choisissez un profil pour revenir à un réglage tout prêt.';
+}
+
+/**
+ * Section « Profil du score » : trois profils au choix ; les curseurs des poids et des
+ * pénalités restent disponibles, repliés dans « Réglages avancés ».
+ */
+function renderProfiles(settings: Settings): string {
+  const selected = currentProfile(settings)?.id;
+  const options = SCORE_PROFILES.map(
+    (p) => `
+        <label class="choice profile-option">
+          <input type="radio" name="profile" value="${p.id}" ${p.id === selected ? 'checked' : ''} />
+          <span><strong>${p.icon} ${p.name}</strong><span class="meta">${p.description}</span></span>
+        </label>`,
+  ).join('');
+  return `
+      <fieldset>
+        <legend>Profil du score</legend>
+        <p class="meta">Ce qui compte le plus pour vous : le profil change les scores de tous les écrans.</p>
+        <div class="profiles">${options}</div>
+        <p class="meta" id="profile-text" role="status">${profileText(settings)}</p>
+        <details class="fold">
+          <summary>Réglages avancés : poids et pénalités</summary>
+          <div class="fold-body">
+            <p class="settings-subtitle">Poids (points)</p>
+            ${WEIGHT_LABELS.map(([key, label]) => slider(`weights.${key}`, label, settings.weights[key])).join('')}
+            <p class="meta" id="weights-total">${totalText(settings)}</p>
+            <p class="settings-subtitle">Pénalités (points retirés au maximum)</p>
+            ${PENALTY_LABELS.map(([key, label]) => slider(`penalties.${key}`, label, settings.penalties[key])).join('')}
+          </div>
+        </details>
+      </fieldset>`;
+}
+
 export function renderSettings(settings: Settings, stations: Station[]): string {
   // Stations dans l'ordre choisi : interrupteur « affichée », boutons ↑ ↓ et ★ favorite.
   const ordered = orderBy(stations, (s) => s.id, settings.stationOrder);
@@ -170,16 +212,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
       </fieldset>
 ${renderAlerts(settings)}
 
-      <fieldset>
-        <legend>Poids du score (points)</legend>
-        ${WEIGHT_LABELS.map(([key, label]) => slider(`weights.${key}`, label, settings.weights[key])).join('')}
-        <p class="meta" id="weights-total">${totalText(settings)}</p>
-      </fieldset>
-
-      <fieldset>
-        <legend>Pénalités (points retirés au maximum)</legend>
-        ${PENALTY_LABELS.map(([key, label]) => slider(`penalties.${key}`, label, settings.penalties[key])).join('')}
-      </fieldset>
+${renderProfiles(settings)}
 
       <fieldset>
         <legend>Unités</legend>
