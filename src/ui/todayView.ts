@@ -6,10 +6,11 @@ import type { ScoreDetail } from '../lib/score';
 import type { Correction } from '../lib/snowCorrection';
 import type { StationNow } from '../lib/now';
 import { snowLine } from '../lib/snowLine';
+import { parisTime, sectorsSun, sunTimes } from '../lib/sun';
 import { riskBadge } from './avalancheView';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
-import type { Sector } from '../lib/types';
-import { windAdvice } from '../lib/wind';
+import type { Sector, Station } from '../lib/types';
+import { compassName, windAdvice } from '../lib/wind';
 import {
   formatDuration,
   formatLongDay,
@@ -192,6 +193,31 @@ function renderNextHours(now: StationNow | undefined, units: Units): string {
     </section>`;
 }
 
+/**
+ * Soleil sur les pistes : lever et coucher, puis plage au soleil de chaque secteur (selon
+ * l'orientation de ses pentes ; l'ombre des sommets voisins n'est pas comptée).
+ */
+function renderSun(station: Station, date: string): string {
+  const { sunrise, sunset } = sunTimes(date, station.latitude, station.longitude);
+  if (!sunrise || !sunset) return '';
+  const head = `☀️ Soleil : lever ${parisTime(sunrise)} · coucher ${parisTime(sunset)}`;
+  if (!station.sectors?.length) return `<p class="sun-line">${head}</p>`;
+  const sectors = sectorsSun(date, station.latitude, station.longitude, station.sectors);
+  const items = sectors
+    .map((s) => {
+      const when =
+        s.from && s.to ? `${parisTime(s.from)} → ${parisTime(s.to)}` : 'à l’ombre toute la journée';
+      return `<li><strong>${s.name}</strong> <span class="meta">(face ${compassName(s.aspect)})</span> : ${when}</li>`;
+    })
+    .join('');
+  return `
+    <details class="sun">
+      <summary>${head}</summary>
+      <p class="meta">Heures où le soleil éclaire les pentes de chaque secteur (sans compter l’ombre des sommets voisins).</p>
+      <ul>${items}</ul>
+    </details>`;
+}
+
 /** Ligne « risque d'avalanche » d'une station (si son massif a un bulletin en cours). */
 function renderAvalancheLine(massif: string | undefined, avalanche: AvalancheInfo): string {
   const bra = massif ? avalanche.bulletins[massif] : null;
@@ -272,6 +298,7 @@ export function renderToday(
           ${renderAvalancheLine(station.avalancheMassif, avalanche)}
           ${renderWind(stationDay.levels, station.sectors, units)}
           ${renderSnowLine(stationDay.levels)}
+          ${renderSun(station, today)}
           ${renderNextHours(
             now.find((n) => n.station.id === station.id),
             units,

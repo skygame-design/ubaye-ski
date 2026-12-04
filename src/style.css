@@ -1442,3 +1442,22 @@ details summary {
 .pull-indicator.spinning .icon {
   animation: spin 0.9s linear infinite;
 }
+
+/* Soleil sur les pistes (cartes d'Aujourd'hui). */
+.sun-line {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}
+
+details.sun summary {
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+details.sun ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
