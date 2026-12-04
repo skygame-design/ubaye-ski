@@ -1601,3 +1601,8 @@ details.sun ul {
   border-radius: var(--radius-sm);
   background: #ffffff;
 }
+
+.season-line {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}

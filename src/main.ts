@@ -38,6 +38,7 @@ import { ICON_COMPARE, ICON_REFRESH, ICON_SETTINGS, ICON_TODAY, ICON_WEEK } from
 import type { Station } from './lib/types';
 import type { HistoryFile } from './lib/history';
 import { loadHistory } from './lib/historyStore';
+import { seasonYears } from './lib/season';
 import { hourData, isEmpty, pastData, weekData } from './ui/compareData';
 import {
   dayMetrics,
@@ -214,8 +215,11 @@ function syncNotifications(): void {
 async function ensureHistory(): Promise<void> {
   if (state.history || state.historyLoading) return;
   state.historyLoading = true;
-  const year = Number(todayInParis().slice(0, 4));
-  state.history = await loadHistory([year - 1, year]);
+  const today = todayInParis();
+  const year = Number(today.slice(0, 4));
+  // Comparateur (année en cours et précédente) et cumul de saison (depuis le 1er novembre).
+  const years = [...new Set([year - 1, year, ...seasonYears(today)])].sort();
+  state.history = await loadHistory(years);
   state.historyLoading = false;
   renderView();
 }
@@ -358,7 +362,10 @@ function renderView(): void {
       { bulletins: state.bulletins, corrections: correctedForecast()?.corrections ?? [] },
       now,
       state.lifts,
+      state.history,
     );
+    // Historique chargé en arrière-plan pour le cumul de saison (l'écran se réaffiche ensuite).
+    void ensureHistory();
   }
 }
 

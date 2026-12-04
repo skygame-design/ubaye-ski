@@ -26,6 +26,8 @@ import {
 import { ICON_SHARE } from './icons';
 import { liftsSummary } from './infoView';
 import type { StoredLifts } from '../lib/liftsStore';
+import type { HistoryFile } from '../lib/history';
+import { seasonTotal } from '../lib/season';
 
 function scoreBadge(score: number, size: 'large' | 'small' = 'small'): string {
   return `<span class="score-badge ${size} ${scoreClass(score)}" title="${scoreLabel(score)}">${score}</span>`;
@@ -221,6 +223,25 @@ function renderSun(station: Station, date: string): string {
     </details>`;
 }
 
+/** Cumul de neige de la saison (depuis le 1er novembre), et l'an dernier à la même date. */
+function renderSeason(station: Station, today: string, history: HistoryFile[] | null): string {
+  if (!history) return '';
+  const parts = [...station.levels]
+    .reverse()
+    .map((level) => {
+      const total = seasonTotal(history, station.id, level.id, today);
+      if (total.current === null) return '';
+      const previous =
+        total.previous !== null
+          ? ` <span class="meta">(an dernier : ${total.previous} cm)</span>`
+          : '';
+      return `${level.elevation} m : <strong>${total.current} cm</strong>${previous}`;
+    })
+    .filter(Boolean);
+  if (parts.length === 0) return '';
+  return `<p class="season-line">❄️ Cumul de la saison (depuis le 1er nov.) · ${parts.join(' · ')}</p>`;
+}
+
 /** Ligne « risque d'avalanche » d'une station (si son massif a un bulletin en cours). */
 function renderAvalancheLine(massif: string | undefined, avalanche: AvalancheInfo): string {
   const bra = massif ? avalanche.bulletins[massif] : null;
@@ -272,6 +293,7 @@ export function renderToday(
   avalanche: AvalancheInfo = { bulletins: {}, corrections: [] },
   now: StationNow[] = [],
   lifts: Record<string, StoredLifts | null> = {},
+  history: HistoryFile[] | null = null,
 ): string {
   const best = bestOptionOn(summaries, today);
   const hero = best
@@ -306,6 +328,7 @@ export function renderToday(
           ${renderAvalancheLine(station.avalancheMassif, avalanche)}
           ${renderWind(stationDay.levels, station.sectors, units)}
           ${renderSnowLine(stationDay.levels)}
+          ${renderSeason(station, today, history)}
           ${renderSun(station, today)}
           ${renderNextHours(
             now.find((n) => n.station.id === station.id),
