@@ -1,4 +1,6 @@
 // Écran « Aujourd'hui » : score de chaque station, résumé météo, meilleure option du jour.
+// Chaque carte montre d'abord l'essentiel (score, haut et bas du domaine côte à côte, prochaines
+// heures) ; le détail (vent, neige, soleil, calcul du score) se déplie d'un toucher.
 import { spotText, type PowderAlert } from '../lib/alerts';
 import type { BraSummary } from '../lib/bra';
 import { agreementText, consensusValuesText, snowConsensus } from '../lib/consensus';
@@ -49,54 +51,65 @@ function renderDetailRow(detail: ScoreDetail, units: Units): string {
   return `<tr><td>${detail.label}</td><td>${value}</td><td class="num">${points} / ${max}</td></tr>`;
 }
 
-/**
- * Ligne « modèles » : neige fraîche prévue par AROME, ECMWF et ICON, et leur accord.
- * Affichée seulement si au moins un modèle prévoit de la neige (≥ 1 cm).
- */
-function modelsLine(models: Record<string, number | null> | undefined): string {
-  const consensus = snowConsensus(models);
-  if (!consensus || consensus.max < 1) return '';
-  const icon = consensus.agreement === 'agree' ? '✔' : '⚠';
-  return `<li class="models-line ${consensus.agreement}">🧮 ${consensusValuesText(consensus)} · <strong>${icon} ${agreementText(consensus.agreement)}</strong></li>`;
-}
-
 /** Données Météo-France pour l'écran : bulletins par massif et recalages de la neige au sol. */
 export interface AvalancheInfo {
   bulletins: Record<string, BraSummary | null>;
   corrections: Correction[];
 }
 
+/** Les niveaux du haut vers le bas du domaine (même ordre que le bandeau « Maintenant »). */
+function topFirst(levels: LevelDay[]): LevelDay[] {
+  return [...levels].reverse();
+}
+
+/** « Haut du domaine » → « Haut » : la colonne est étroite sur téléphone. */
+function shortLabel(label: string): string {
+  return label.replace(/ du domaine$/, '');
+}
+
+/** Une colonne « Haut » ou « Bas » : score, temps, températures, neige, rafales, soleil. */
 function renderLevel(
   { level, day, score }: LevelDay,
   units: Units,
   corrected: Correction | undefined,
 ): string {
   const weather = weatherInfo(day.weatherCode);
+  const mf = corrected
+    ? ' <abbr title="Recalée sur l’épaisseur mesurée par Météo-France">✓ MF</abbr>'
+    : '';
   return `
     <div class="level">
       <div class="level-head">
-        <span>${level.label} · ${level.elevation} m</span>
+        <span class="level-name" title="${level.label}">${shortLabel(level.label)}<small>${level.elevation} m</small></span>
         ${scoreBadge(score.score)}
       </div>
       <ul class="facts">
-        <li title="${weather.label}"><span aria-hidden="true">${weather.icon}</span> ${weather.label}</li>
+        <li><span aria-hidden="true">${weather.icon}</span> ${weather.label}</li>
         <li>🌡️ ${showTemperature(day.tempMin, units)} / ${showTemperature(day.tempMax, units)}</li>
-        <li>❄️ ${show(day.snowfall, 'cm', 1)} fraîche · ${show(day.snowDepth, 'cm')} au sol${
-          corrected
-            ? ' <abbr title="Recalée sur l’épaisseur mesurée par Météo-France">✓ MF</abbr>'
-            : ''
-        }</li>
-        ${modelsLine(day.snowfallModels)}
+        <li>❄️ <strong>${show(day.snowfall, 'cm', 1)}</strong> fraîche</li>
+        <li>🏔️ ${show(day.snowDepth, 'cm')} au sol${mf}</li>
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
         <li>🔆 ${formatDuration(day.sunshineHours)} de soleil</li>
       </ul>
-      <details>
-        <summary>Pourquoi ${score.score} ?</summary>
+    </div>`;
+}
+
+/** « Pourquoi ce score ? » : détail du calcul pour chaque altitude, replié par défaut. */
+function renderWhy(levels: LevelDay[], units: Units): string {
+  const tables = topFirst(levels)
+    .map(
+      ({ level, score }) => `
+        <p class="why-level">${level.label} · ${level.elevation} m : <strong>${score.score}</strong></p>
         <table class="details-table">
           <tbody>${score.details.map((d) => renderDetailRow(d, units)).join('')}</tbody>
-        </table>
-      </details>
-    </div>`;
+        </table>`,
+    )
+    .join('');
+  return `
+    <details class="fold">
+      <summary>🧮 Pourquoi ces scores ?</summary>
+      <div class="fold-body">${tables}</div>
+    </details>`;
 }
 
 /** Bandeau des alertes poudreuse (jours à venir où la chute atteint le seuil choisi). */
@@ -115,13 +128,16 @@ function renderPowderBanner(alerts: PowderAlert[], thresholdCm: number): string 
     </section>`;
 }
 
-/** Encadré « Vent » : d'où il vient, versant abrité, altitude et secteurs à privilégier. */
+/**
+ * Section repliable « Vent » : d'où il vient et les rafales (visibles), puis versant abrité,
+ * secteurs et altitude à privilégier (dépliés).
+ */
 function renderWind(levels: LevelDay[], sectors: Sector[] | undefined, units: Units): string {
   const advice = windAdvice(levels, sectors);
   if (advice.gustMax === null && advice.windFrom === null) return '';
-  const lines: string[] = [];
   const from = advice.windFrom ? `Vent de ${advice.windFrom}` : 'Vent';
-  lines.push(`<strong>🧭 ${from}</strong>, rafales jusqu’à ${showWind(advice.gustMax, units)}`);
+  const lowHint = advice.preferLowLevel ? ' · <strong>préférez le bas</strong>' : '';
+  const lines: string[] = [];
   if (advice.light) {
     lines.push('Vent faible : tous les versants conviennent.');
   } else if (advice.shelteredSide) {
@@ -137,11 +153,49 @@ function renderWind(levels: LevelDay[], sectors: Sector[] | undefined, units: Un
   if (advice.preferLowLevel) {
     lines.push('Vent bien plus fort en altitude : préférez le <strong>bas du domaine</strong>.');
   }
-  return `<div class="wind-advice">${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
+  if (lines.length === 0) {
+    return `<p class="fold-line">🧭 ${from} · rafales ${showWind(advice.gustMax, units)}</p>`;
+  }
+  return `
+    <details class="fold">
+      <summary>🧭 ${from} · rafales ${showWind(advice.gustMax, units)}${lowHint}</summary>
+      <div class="fold-body">${lines.map((l) => `<p>${l}</p>`).join('')}</div>
+    </details>`;
 }
 
-/** Ligne « isotherme 0 °C et limite pluie-neige », avec alerte s'il risque de pleuvoir sur les pistes. */
-function renderSnowLine(levels: LevelDay[]): string {
+/** Cumul de neige de la saison (depuis le 1er novembre), et l'an dernier à la même date. */
+function seasonText(station: Station, today: string, history: HistoryFile[] | null): string {
+  if (!history) return '';
+  const parts = [...station.levels]
+    .reverse()
+    .map((level) => {
+      const total = seasonTotal(history, station.id, level.id, today);
+      if (total.current === null) return '';
+      const previous =
+        total.previous !== null
+          ? ` <span class="meta">(an dernier : ${total.previous} cm)</span>`
+          : '';
+      return `${level.elevation} m : <strong>${total.current} cm</strong>${previous}`;
+    })
+    .filter(Boolean);
+  if (parts.length === 0) return '';
+  return `<p>📈 Cumul de la saison (depuis le 1er nov.) · ${parts.join(' · ')}</p>`;
+}
+
+/**
+ * Section repliable « Neige » : limite pluie-neige (et alerte pluie) visible ; isotherme,
+ * cumul de la saison, avis des modèles et recalage Météo-France dépliés.
+ */
+function renderSnow(
+  station: Station,
+  levels: LevelDay[],
+  today: string,
+  history: HistoryFile[] | null,
+  corrections: Correction[],
+): string {
+  const body: string[] = [];
+  let summary = '❄️ Neige';
+
   const top = levels[levels.length - 1].day;
   const precipitation = Math.max(...levels.map((l) => l.day.precipitation ?? 0));
   const line = snowLine(
@@ -149,16 +203,53 @@ function renderSnowLine(levels: LevelDay[]): string {
     precipitation,
     levels.map((l) => l.level.elevation),
   );
-  if (!line) return '';
-  let rain = '';
-  if (line.rainyElevations.length === levels.length) {
-    rain = ' · <strong>pluie possible sur tout le domaine</strong>';
-  } else if (line.rainyElevations.length > 0) {
-    rain = ` · <strong>pluie possible en bas du domaine (${line.rainyElevations.join(', ')} m)</strong>`;
-  } else if (line.wet) {
-    rain = ' · précipitations en neige sur tout le domaine';
+  if (line) {
+    summary += ` · limite pluie-neige ≈ ${line.limit}\u00a0m`;
+    if (line.rainyElevations.length === levels.length) {
+      summary += ' · <strong>⚠ pluie possible partout</strong>';
+    } else if (line.rainyElevations.length > 0) {
+      summary += ' · <strong>⚠ pluie possible en bas</strong>';
+    }
+    let rain = '';
+    if (line.rainyElevations.length > 0) {
+      rain = ` Pluie possible à ${line.rainyElevations.join(', ')}\u00a0m.`;
+    } else if (line.wet) {
+      rain = ' Précipitations en neige sur tout le domaine.';
+    }
+    body.push(
+      `<p>🌨️ Isotherme 0 °C : ${line.freezingLevel}\u00a0m · limite pluie-neige ≈ ${line.limit}\u00a0m.${rain}</p>`,
+    );
   }
-  return `<p class="snow-line">🌨️ Isotherme 0 °C : ${line.freezingLevel}\u00a0m · limite pluie-neige ≈ ${line.limit}\u00a0m${rain}</p>`;
+
+  // Avis des modèles AROME / ECMWF / ICON, s'il est annoncé de la neige.
+  let uncertain = false;
+  for (const { level, day } of topFirst(levels)) {
+    const consensus = snowConsensus(day.snowfallModels);
+    if (!consensus || consensus.max < 1) continue;
+    if (consensus.agreement === 'uncertain') uncertain = true;
+    const icon = consensus.agreement === 'agree' ? '✔' : '⚠';
+    body.push(
+      `<p class="models-line ${consensus.agreement}">🧮 ${level.elevation} m : ${consensusValuesText(consensus)} · <strong>${icon} ${agreementText(consensus.agreement)}</strong></p>`,
+    );
+  }
+  if (uncertain) summary += ' · ⚠ prévision incertaine';
+
+  const season = seasonText(station, today, history);
+  if (season) body.push(season);
+
+  const correction = corrections.find((c) => c.stationId === station.id);
+  if (correction) {
+    body.push(
+      `<p class="meta">✓ MF : neige au sol recalée sur l’épaisseur mesurée par Météo-France (bulletin du ${correction.writtenOn}).</p>`,
+    );
+  }
+
+  if (body.length === 0) return '';
+  return `
+    <details class="fold">
+      <summary>${summary}</summary>
+      <div class="fold-body">${body.join('')}</div>
+    </details>`;
 }
 
 /**
@@ -199,14 +290,14 @@ function renderNextHours(now: StationNow | undefined, units: Units): string {
 }
 
 /**
- * Soleil sur les pistes : lever et coucher, puis plage au soleil de chaque secteur (selon
- * l'orientation de ses pentes ; l'ombre des sommets voisins n'est pas comptée).
+ * Soleil sur les pistes : lever et coucher (visibles), puis plage au soleil de chaque secteur
+ * (dépliée ; selon l'orientation de ses pentes, sans l'ombre des sommets voisins).
  */
 function renderSun(station: Station, date: string): string {
   const { sunrise, sunset } = sunTimes(date, station.latitude, station.longitude);
   if (!sunrise || !sunset) return '';
-  const head = `☀️ Soleil : lever ${parisTime(sunrise)} · coucher ${parisTime(sunset)}`;
-  if (!station.sectors?.length) return `<p class="sun-line">${head}</p>`;
+  const head = `☀️ Soleil ${parisTime(sunrise)} → ${parisTime(sunset)}`;
+  if (!station.sectors?.length) return `<p class="fold-line">${head}</p>`;
   const sectors = sectorsSun(date, station.latitude, station.longitude, station.sectors);
   const items = sectors
     .map((s) => {
@@ -216,72 +307,89 @@ function renderSun(station: Station, date: string): string {
     })
     .join('');
   return `
-    <details class="sun">
-      <summary>${head}</summary>
-      <p class="meta">Heures où le soleil éclaire les pentes de chaque secteur (sans compter l’ombre des sommets voisins).</p>
-      <ul>${items}</ul>
+    <details class="fold">
+      <summary>${head} · par secteur</summary>
+      <div class="fold-body">
+        <p class="meta">Heures où le soleil éclaire les pentes de chaque secteur (sans compter l’ombre des sommets voisins).</p>
+        <ul class="sun-sectors">${items}</ul>
+      </div>
     </details>`;
 }
 
-/** Cumul de neige de la saison (depuis le 1er novembre), et l'an dernier à la même date. */
-function renderSeason(station: Station, today: string, history: HistoryFile[] | null): string {
-  if (!history) return '';
-  const parts = [...station.levels]
-    .reverse()
-    .map((level) => {
-      const total = seasonTotal(history, station.id, level.id, today);
-      if (total.current === null) return '';
-      const previous =
-        total.previous !== null
-          ? ` <span class="meta">(an dernier : ${total.previous} cm)</span>`
-          : '';
-      return `${level.elevation} m : <strong>${total.current} cm</strong>${previous}`;
-    })
-    .filter(Boolean);
-  if (parts.length === 0) return '';
-  return `<p class="season-line">❄️ Cumul de la saison (depuis le 1er nov.) · ${parts.join(' · ')}</p>`;
+/** Pastilles d'état sous le nom : remontées ouvertes et risque d'avalanche. */
+function renderStatus(
+  station: Station,
+  lifts: StoredLifts | null | undefined,
+  avalanche: AvalancheInfo,
+): string {
+  const chips: string[] = [];
+  const liftsText = liftsSummary(lifts);
+  if (liftsText) chips.push(`<span class="chip">${liftsText}</span>`);
+  const bra = station.avalancheMassif ? avalanche.bulletins[station.avalancheMassif] : null;
+  if (bra?.available && bra.riskMax !== null) {
+    chips.push(`<span class="chip">⚠️ Avalanche ${riskBadge(bra.riskMax)}</span>`);
+  }
+  return chips.length ? `<div class="chips">${chips.join('')}</div>` : '';
 }
 
-/** Ligne « risque d'avalanche » d'une station (si son massif a un bulletin en cours). */
-function renderAvalancheLine(massif: string | undefined, avalanche: AvalancheInfo): string {
-  const bra = massif ? avalanche.bulletins[massif] : null;
-  if (!bra?.available || bra.riskMax === null) return '';
-  return `<p class="avalanche-line">⚠️ Avalanche ${riskBadge(bra.riskMax)} ${bra.riskText ?? ''}</p>`;
+/** Raccourcis de la station : une rangée de tuiles (icône + mot court). */
+function renderLinks(station: Station): string {
+  const links: [string, string, string][] = [];
+  if (station.pisteMap) links.push([`#plan/${station.id}`, '🗺️', 'Plan']);
+  if (station.avalancheMassif) {
+    links.push([`#avalanche/${station.avalancheMassif}`, '⚠️', 'Avalanche']);
+  }
+  if (station.webcams) links.push([`#webcams/${station.id}`, '📷', 'Webcams']);
+  if (station.info) links.push([`#infos/${station.id}`, '🚡', 'Ouvertures']);
+  if (links.length === 0) return '';
+  return `
+    <nav class="card-links" aria-label="Plus d’infos sur ${station.name}">
+      ${links
+        .map(
+          ([href, icon, label]) =>
+            `<a class="link-tile" href="${href}"><span aria-hidden="true">${icon}</span>${label}</a>`,
+        )
+        .join('')}
+    </nav>`;
 }
 
 /**
- * Bandeau « Maintenant » : pour chaque station, temps qu'il fait, température de l'heure en cours
- * en haut puis en bas du domaine, et rafales. Lecture en un coup d'œil.
+ * Bandeau « Maintenant » : un tableau compact, une ligne par station (temps qu'il fait,
+ * température de l'heure en cours en haut et en bas du domaine, rafales).
  */
 function renderNow(now: StationNow[], units: Units): string {
   if (now.length === 0) return '';
   const hour = Number(now[0].levels[0].hour.time.slice(11, 13));
-  const items = now
+  const rows = now
     .map(({ station, colorIndex, levels }) => {
-      const top = levels[levels.length - 1].hour;
-      const weather = weatherInfo(top.weatherCode ?? null);
-      const temps = [...levels]
-        .reverse()
-        .map(
-          (l) =>
-            `<span class="now-temp">${showTemperature(l.hour.temperature, units)}<small> ${l.elevation} m</small></span>`,
-        )
-        .join('');
+      const top = levels[levels.length - 1];
+      const low = levels.length > 1 ? levels[0] : null;
+      const weather = weatherInfo(top.hour.weatherCode ?? null);
       const gusts = levels.map((l) => l.hour.gust).filter((g): g is number => g !== null);
-      const wind = gusts.length
-        ? `<span class="now-wind">💨 ${showWind(Math.max(...gusts), units)}</span>`
-        : '';
       return `
-        <div class="now-item station-${colorIndex + 1}">
-          <p class="now-name">${stationMark(station)}${station.name}</p>
-          <p class="now-values"><span class="now-icon" title="${weather.label}" aria-label="${weather.label}">${weather.icon}</span>${temps}${wind}</p>
-        </div>`;
+        <tr class="station-${colorIndex + 1}">
+          <th scope="row"><span class="now-station">${stationMark(station)}<span class="now-name">${station.name}</span></span></th>
+          <td class="now-icon" title="${weather.label}"><span role="img" aria-label="${weather.label}">${weather.icon}</span></td>
+          <td class="now-temp" title="${top.elevation} m">${showTemperature(top.hour.temperature, units)}</td>
+          <td class="now-low" title="${low ? `${low.elevation} m` : ''}">${low ? showTemperature(low.hour.temperature, units) : ''}</td>
+          <td class="now-wind">${gusts.length ? `💨 ${showWind(Math.max(...gusts), units)}` : ''}</td>
+        </tr>`;
     })
     .join('');
   return `
     <section class="now-strip" aria-label="Météo maintenant">
-      <p class="now-title">Maintenant · ${hour} h</p>
-      <div class="now-items">${items}</div>
+      <table class="now-table">
+        <caption class="now-title">Maintenant · ${hour} h</caption>
+        <thead>
+          <tr>
+            <td></td><td></td>
+            <th scope="col">Haut</th>
+            <th scope="col">Bas</th>
+            <th scope="col">Rafales</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
     </section>`;
 }
 
@@ -317,55 +425,50 @@ export function renderToday(
     .map(({ station, colorIndex, days }) => {
       const stationDay = days.find((d) => d.date === today);
       if (!stationDay) return '';
+      const levels = stationDay.levels;
       return `
         <article class="card station-${colorIndex + 1}">
           <header class="card-head">
-            <h2>${stationMark(station)}${station.name}</h2>
+            <div class="card-title">
+              <h2>${stationMark(station)}${station.name}</h2>
+              <p class="card-subtitle">${scoreLabel(stationDay.score)}</p>
+            </div>
             ${scoreBadge(stationDay.score, 'large')}
           </header>
           ${station.note ? `<p class="meta station-note">${station.note}</p>` : ''}
-          ${liftsSummary(lifts[station.id]) ? `<p class="lifts-line">${liftsSummary(lifts[station.id])}</p>` : ''}
-          ${renderAvalancheLine(station.avalancheMassif, avalanche)}
-          ${renderWind(stationDay.levels, station.sectors, units)}
-          ${renderSnowLine(stationDay.levels)}
-          ${renderSeason(station, today, history)}
-          ${renderSun(station, today)}
+          ${renderStatus(station, lifts[station.id], avalanche)}
+          <div class="levels">
+            ${topFirst(levels)
+              .map((l) =>
+                renderLevel(
+                  l,
+                  units,
+                  avalanche.corrections.find(
+                    (c) => c.stationId === station.id && c.levelId === l.level.id,
+                  ),
+                ),
+              )
+              .join('')}
+          </div>
           ${renderNextHours(
             now.find((n) => n.station.id === station.id),
             units,
           )}
-          <div class="card-links">
-            ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
-            ${station.avalancheMassif ? `<a class="plan-button" href="#avalanche/${station.avalancheMassif}">⚠️ Bulletin avalanche</a>` : ''}
-            ${station.webcams ? `<a class="plan-button" href="#webcams/${station.id}">📷 Webcams</a>` : ''}
-            ${station.info ? `<a class="plan-button" href="#infos/${station.id}">🚡 Ouvertures et infos</a>` : ''}
+          <div class="folds">
+            ${renderWind(levels, station.sectors, units)}
+            ${renderSnow(station, levels, today, history, avalanche.corrections)}
+            ${renderSun(station, today)}
+            ${renderWhy(levels, units)}
           </div>
-          ${stationDay.levels
-            .map((l) =>
-              renderLevel(
-                l,
-                units,
-                avalanche.corrections.find(
-                  (c) => c.stationId === station.id && c.levelId === l.level.id,
-                ),
-              ),
-            )
-            .join('')}
-          ${
-            avalanche.corrections.some((c) => c.stationId === station.id)
-              ? `<p class="meta">✓ MF : neige au sol recalée sur l’épaisseur mesurée par Météo-France (bulletin du ${
-                  avalanche.corrections.find((c) => c.stationId === station.id)!.writtenOn
-                }).</p>`
-              : ''
-          }
+          ${renderLinks(station)}
         </article>`;
     })
     .join('');
 
   return `
     <h2 class="view-title">${formatLongDay(today)}</h2>
-    ${renderNow(now, units)}
     ${powder ? renderPowderBanner(powder.alerts, powder.thresholdCm) : ''}
     ${hero}
+    ${renderNow(now, units)}
     <div class="cards">${cards}</div>`;
 }

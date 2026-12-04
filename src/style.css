@@ -465,29 +465,6 @@ main {
   letter-spacing: -0.01em;
 }
 
-.level {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--grid);
-}
-
-.level-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 600;
-}
-
-.facts {
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 12px;
-  font-size: 0.9rem;
-}
-
 details summary {
   min-height: 44px;
   display: flex;
@@ -841,19 +818,6 @@ details summary {
   padding-left: 20px;
 }
 
-/* Encadré « Vent » d'une station (écran Aujourd'hui). */
-.wind-advice {
-  margin-top: 12px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-size: 0.9rem;
-}
-
-.wind-advice p {
-  margin: 4px 0;
-}
-
 /* Liste déroulante des réglages (moment de la notification). */
 .slider select {
   grid-area: range;
@@ -867,25 +831,6 @@ details summary {
 }
 
 /* ---------- Plan des pistes ---------- */
-.plan-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-top: 8px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
-  transition: background-color 0.2s;
-}
-
-.plan-button:active {
-  background: var(--accent-soft);
-}
-
 /* Zone défilante : l'image peut être plus large que l'écran quand on zoome. */
 .plan-viewport {
   overflow: auto;
@@ -996,17 +941,6 @@ details summary {
   font-size: 0.8em;
 }
 
-.avalanche-line {
-  margin: 12px 0 0;
-  font-size: 0.9rem;
-}
-
-.card-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .avalanche-summary {
   margin-bottom: 16px;
 }
@@ -1032,12 +966,7 @@ details summary {
   margin-bottom: 8px;
 }
 
-/* Ligne « modèles » (consolidation AROME / ECMWF / ICON). */
-.facts .models-line {
-  grid-column: 1 / -1;
-  font-size: 0.85rem;
-}
-
+/* Avis des modèles (AROME / ECMWF / ICON) : « incertain » ressort en orange et en gras. */
 .models-line.uncertain strong {
   color: var(--score-1-bg);
 }
@@ -1128,51 +1057,271 @@ details summary {
   background: var(--surface);
 }
 
+/* Tableau compact : une ligne par station, températures alignées en colonnes. */
+.now-table {
+  width: 100%;
+  /* Sur grand écran, les valeurs restent près du nom de la station. */
+  max-width: 640px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
 .now-title {
-  margin: 0 0 8px;
+  margin-bottom: 4px;
   color: var(--muted);
   font-weight: 600;
   font-size: 0.85rem;
+  text-align: left;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
-/* Une colonne par station, côte à côte (passent à la ligne sur écran étroit). */
-.now-items {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 8px 16px;
+.now-table thead th {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: right;
 }
 
-.now-name {
-  margin: 0;
-  font-weight: 700;
+.now-table tbody th,
+.now-table tbody td {
+  padding: 6px 0;
+  border-top: 1px solid var(--grid);
 }
 
-.now-values {
+/* La colonne des noms prend la place restante (« max-width: 0 » permet de couper le nom). */
+.now-table tbody th {
+  width: 100%;
+  max-width: 0;
+  font-weight: 600;
+  text-align: left;
+}
+
+.now-station {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 4px 0 0;
-  font-variant-numeric: tabular-nums;
+  align-items: center;
 }
 
-.now-icon {
-  font-size: 1.6rem;
-  line-height: 1;
+/* Nom coupé par « … » si l'écran est trop étroit (le logo reste). */
+.now-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.now-station .station-logo {
+  flex: none;
+}
+
+.now-table .now-icon {
+  width: 2em;
+  font-size: 1.3rem;
+  text-align: center;
+}
+
+.now-temp,
+.now-low,
+.now-wind {
+  padding-left: 8px !important;
+  white-space: nowrap;
+  text-align: right;
 }
 
 .now-temp {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
-.now-temp small,
+.now-low,
 .now-wind {
   color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Cartes des stations (écran Aujourd'hui) ---------- */
+.card-title {
+  min-width: 0;
+}
+
+.card-subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Pastilles d'état : remontées ouvertes, risque d'avalanche. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Haut et bas du domaine côte à côte. */
+.levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.level {
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.level-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.level-name {
+  display: flex;
+  flex-direction: column;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.level-name small {
+  color: var(--muted);
   font-size: 0.8rem;
-  font-weight: 400;
+  font-weight: 600;
+}
+
+.facts {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* Sections repliables (vent, neige, soleil, calcul du score) : une ligne chacune. */
+.folds {
+  margin-top: 8px;
+}
+
+.fold,
+.fold-line {
+  border-top: 1px solid var(--grid);
+}
+
+.fold summary,
+.fold-line {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fold summary {
+  display: block;
+  position: relative;
+  padding-right: 24px;
+  list-style: none;
+}
+
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron à droite : vers le bas quand c'est replié, vers le haut une fois déplié. */
+.fold summary::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.fold[open] summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+
+.fold-line {
+  display: flex;
+  align-items: center;
+}
+
+.fold-body {
+  padding: 0 0 10px;
+  font-size: 0.9rem;
+}
+
+.fold-body p {
+  margin: 0 0 6px;
+}
+
+.sun-sectors {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.why-level {
+  margin: 8px 0 2px !important;
+  font-weight: 600;
+}
+
+/* Raccourcis de la station : tuiles égales sur une rangée (icône au-dessus du mot). */
+.card-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.link-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.link-tile span {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.link-tile:active {
+  background: var(--accent-soft);
 }
 
 /* Bouton « Retour » (plan des pistes, bulletin d'avalanche, webcams). */
@@ -1341,12 +1490,7 @@ details summary {
   pointer-events: none;
 }
 
-/* ---------- Limite pluie-neige et prochaines heures (cartes d'Aujourd'hui) ---------- */
-.snow-line {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
-}
-
+/* ---------- Prochaines heures (cartes d'Aujourd'hui) ---------- */
 .next-hours {
   margin-top: 12px;
 }
@@ -1443,25 +1587,6 @@ details summary {
   animation: spin 0.9s linear infinite;
 }
 
-/* Soleil sur les pistes (cartes d'Aujourd'hui). */
-.sun-line {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
-}
-
-details.sun summary {
-  color: var(--text);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-details.sun ul {
-  margin: 0;
-  padding-left: 20px;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
 /* Réglages : une ligne par station (interrupteur, logo, nom) avec ★ ↑ ↓ à droite. */
 .station-row {
   display: flex;
@@ -1517,11 +1642,6 @@ details.sun ul {
 }
 
 /* ---------- Ouvertures et infos ---------- */
-.lifts-line {
-  margin: 8px 0 0;
-  font-weight: 600;
-}
-
 .info-section {
   margin-bottom: 16px;
 }
@@ -1600,9 +1720,4 @@ details.sun ul {
   border: 0;
   border-radius: var(--radius-sm);
   background: #ffffff;
-}
-
-.season-line {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
 }

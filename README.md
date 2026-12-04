@@ -24,12 +24,12 @@ station et par altitude, expliqué critère par critère.
 
 ## Utiliser l'appli
 
-| Écran           | Adresse        | Contenu                                                                                                                                                   |
-| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour (station au meilleur score moyen, avec sa meilleure altitude) ; score et météo par station et altitude ; « Pourquoi ce score ? » |
-| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★ ; sur téléphone, jours en lignes (défilement vertical)       |
-| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine                                                           |
-| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos                                                         |
+| Écran           | Adresse        | Contenu                                                                                                                                                                                                  |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour (station au meilleur score moyen, avec sa meilleure altitude) ; score et météo par station, haut et bas du domaine côte à côte ; détails repliables ; « Pourquoi ces scores ? » |
+| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★ ; sur téléphone, jours en lignes (défilement vertical)                                                      |
+| **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine                                                                                                          |
+| **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos                                                                                                        |
 
 - **Couleurs des scores** (Semaine, badges) : orange = mauvais/médiocre, gris = moyen, bleu =
   bon/excellent. Échelle choisie pour rester lisible avec un daltonisme (écart de couleur ≥ 14
@@ -200,11 +200,28 @@ Code : `src/lib/wind.ts` (testé).
 
 ### Bandeau « Maintenant »
 
-En haut de l'écran Aujourd'hui : pour chaque station, le temps qu'il fait (icône), la
-température de l'heure en cours en haut puis en bas du domaine, et les rafales
+Sous la carte « Meilleure option » : un petit tableau, une ligne par station, avec le temps qu'il
+fait (icône), la température de l'heure en cours en haut puis en bas du domaine, et les rafales
 (`src/lib/now.ts`, testé ; données heure par heure d'Open-Meteo).
 
 ### Dans chaque carte de station (Aujourd'hui)
+
+La carte montre d'abord l'essentiel, puis le détail se déplie d'un toucher (pensé pour le
+téléphone) :
+
+1. nom, logo et score de la station, avec des pastilles « remontées ouvertes » et « risque
+   d'avalanche » ;
+2. **Haut** et **Bas** du domaine côte à côte : score, temps, températures, neige fraîche, neige
+   au sol, rafales, soleil ;
+3. la frise des **prochaines heures** ;
+4. quatre lignes repliables : **🧭 Vent** (direction et rafales visibles, versants et secteurs
+   abrités dépliés), **❄️ Neige** (limite pluie-neige visible, avec « ⚠ pluie possible » ou
+   « ⚠ prévision incertaine » si besoin ; isotherme, avis des modèles, cumul de la saison et
+   recalage Météo-France dépliés), **☀️ Soleil** (lever → coucher, puis chaque secteur),
+   **🧮 Pourquoi ces scores ?** (calcul détaillé pour chaque altitude) ;
+5. une rangée de raccourcis : Plan, Avalanche, Webcams, Ouvertures.
+
+Ce qu'on y trouve :
 
 - **Prochaines heures** : frise des 24 prochaines heures (temps, température en haut en gras et en
   bas du domaine, neige, rafales), qui défile horizontalement (`src/lib/now.ts`).
