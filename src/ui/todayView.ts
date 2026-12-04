@@ -5,6 +5,7 @@ import { agreementText, consensusValuesText, snowConsensus } from '../lib/consen
 import type { ScoreDetail } from '../lib/score';
 import type { Correction } from '../lib/snowCorrection';
 import type { StationNow } from '../lib/now';
+import { snowLine } from '../lib/snowLine';
 import { riskBadge } from './avalancheView';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
 import type { Sector } from '../lib/types';
@@ -133,6 +134,64 @@ function renderWind(levels: LevelDay[], sectors: Sector[] | undefined, units: Un
   return `<div class="wind-advice">${lines.map((l) => `<p>${l}</p>`).join('')}</div>`;
 }
 
+/** Ligne « isotherme 0 °C et limite pluie-neige », avec alerte s'il risque de pleuvoir sur les pistes. */
+function renderSnowLine(levels: LevelDay[]): string {
+  const top = levels[levels.length - 1].day;
+  const precipitation = Math.max(...levels.map((l) => l.day.precipitation ?? 0));
+  const line = snowLine(
+    top.freezingLevelMax,
+    precipitation,
+    levels.map((l) => l.level.elevation),
+  );
+  if (!line) return '';
+  let rain = '';
+  if (line.rainyElevations.length === levels.length) {
+    rain = ' · <strong>pluie possible sur tout le domaine</strong>';
+  } else if (line.rainyElevations.length > 0) {
+    rain = ` · <strong>pluie possible en bas du domaine (${line.rainyElevations.join(', ')} m)</strong>`;
+  } else if (line.wet) {
+    rain = ' · précipitations en neige sur tout le domaine';
+  }
+  return `<p class="snow-line">🌨️ Isotherme 0 °C : ${line.freezingLevel}\u00a0m · limite pluie-neige ≈ ${line.limit}\u00a0m${rain}</p>`;
+}
+
+/**
+ * Frise des prochaines heures (défilement horizontal) : heure, temps, température en haut
+ * (en gras) et en bas du domaine, neige et rafales.
+ */
+function renderNextHours(now: StationNow | undefined, units: Units): string {
+  if (!now) return '';
+  const top = now.levels[now.levels.length - 1];
+  const low = now.levels.length > 1 ? now.levels[0] : null;
+  const items = top.next
+    .map((hour, i) => {
+      const weather = weatherInfo(hour.weatherCode ?? null);
+      const lowTemp = low?.next[i] ? showTemperature(low.next[i].temperature, units) : '';
+      const snow =
+        (hour.snowfall ?? 0) >= 0.1
+          ? `<span class="h-snow">❄️ ${show(hour.snowfall, 'cm', 1)}</span>`
+          : '';
+      return `
+        <li class="hour">
+          <span class="h-time">${i === 0 ? 'Maint.' : `${Number(hour.time.slice(11, 13))} h`}</span>
+          <span class="h-icon" title="${weather.label}" aria-label="${weather.label}">${weather.icon}</span>
+          <strong class="h-temp">${showTemperature(hour.temperature, units)}</strong>
+          ${lowTemp ? `<span class="h-low">${lowTemp}</span>` : ''}
+          ${snow}
+          <span class="h-gust">💨 ${showWind(hour.gust, units)}</span>
+        </li>`;
+    })
+    .join('');
+  const legend = low
+    ? `en gras : ${top.elevation} m · dessous : ${low.elevation} m`
+    : `${top.elevation} m`;
+  return `
+    <section class="next-hours" aria-label="Prochaines heures">
+      <p class="next-hours-title">Prochaines heures <span class="meta">(${legend})</span></p>
+      <ol class="hours-strip">${items}</ol>
+    </section>`;
+}
+
 /** Ligne « risque d'avalanche » d'une station (si son massif a un bulletin en cours). */
 function renderAvalancheLine(massif: string | undefined, avalanche: AvalancheInfo): string {
   const bra = massif ? avalanche.bulletins[massif] : null;
@@ -212,6 +271,11 @@ export function renderToday(
           ${station.note ? `<p class="meta station-note">${station.note}</p>` : ''}
           ${renderAvalancheLine(station.avalancheMassif, avalanche)}
           ${renderWind(stationDay.levels, station.sectors, units)}
+          ${renderSnowLine(stationDay.levels)}
+          ${renderNextHours(
+            now.find((n) => n.station.id === station.id),
+            units,
+          )}
           <div class="card-links">
             ${station.pisteMap ? `<a class="plan-button" href="#plan/${station.id}">🗺️ Plan des pistes</a>` : ''}
             ${station.avalancheMassif ? `<a class="plan-button" href="#avalanche/${station.avalancheMassif}">⚠️ Bulletin avalanche</a>` : ''}

@@ -6,7 +6,12 @@ export interface LevelNow {
   label: string;
   elevation: number;
   hour: HourForecast;
+  /** Heures suivantes, à partir de l'heure en cours incluse (24 au plus). */
+  next: HourForecast[];
 }
+
+/** Nombre d'heures de la frise « Prochaines heures ». */
+export const NEXT_HOURS = 24;
 
 export interface StationNow {
   station: Station;
@@ -37,8 +42,11 @@ export function currentConditions(
       const forecast = bundle.forecasts.find(
         (f) => f.stationId === station.id && f.levelId === level.id,
       );
-      const hour = forecast?.hours?.find((h) => h.time === hourKey);
-      return hour ? [{ label: level.label, elevation: level.elevation, hour }] : [];
+      const hours = forecast?.hours ?? [];
+      const start = hours.findIndex((h) => h.time === hourKey);
+      if (start < 0) return [];
+      const next = hours.slice(start, start + NEXT_HOURS);
+      return [{ label: level.label, elevation: level.elevation, hour: hours[start], next }];
     });
     return levels.length ? [{ station, colorIndex: station.colorIndex ?? index, levels }] : [];
   });
