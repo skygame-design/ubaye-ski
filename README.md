@@ -27,7 +27,7 @@ station et par altitude, expliqué critère par critère.
 | Écran           | Adresse        | Contenu                                                                                                                                                   |
 | --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Aujourd'hui** | `#aujourdhui`  | Meilleure option du jour (station au meilleur score moyen, avec sa meilleure altitude) ; score et météo par station et altitude ; « Pourquoi ce score ? » |
-| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★                                                              |
+| **Semaine**     | `#semaine`     | Scores sur 7 jours (B = bas, H = haut du domaine) ; meilleur jour de chaque station marqué ★ ; sur téléphone, jours en lignes (défilement vertical)       |
 | **Comparateur** | `#comparateur` | Graphiques : score, neige fraîche, neige au sol, températures, rafales ; bas ou haut du domaine                                                           |
 | **Réglages**    | `#reglages`    | Stations affichées, alertes poudreuse, poids du score, pénalités, unités, remise à zéro, À propos                                                         |
 

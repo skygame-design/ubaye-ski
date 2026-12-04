@@ -1040,3 +1040,44 @@ details summary {
     padding: 12px;
   }
 }
+
+/* Semaine : tableau « large » (jours en colonnes) sur tablette, « haut » (jours en lignes)
+   sur téléphone, pour faire défiler de haut en bas. */
+.week-tall {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .week-wide {
+    display: none;
+  }
+
+  .week-tall {
+    display: block;
+  }
+
+  .week-tall .week-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .week-tall th[scope='row'] {
+    width: 4.8em;
+    white-space: normal;
+  }
+
+  .week-tall thead th {
+    font-size: 0.75rem;
+    color: var(--text);
+    vertical-align: bottom;
+  }
+
+  .week-tall thead .swatch {
+    display: block;
+    margin: 0 auto 4px;
+  }
+
+  .week-tall tr.best-row th[scope='row'] {
+    color: var(--text);
+  }
+}

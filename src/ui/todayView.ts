@@ -10,6 +10,7 @@ import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary
 import type { Sector } from '../lib/types';
 import { windAdvice } from '../lib/wind';
 import {
+  formatDuration,
   formatLongDay,
   scoreClass,
   scoreLabel,
@@ -79,7 +80,7 @@ function renderLevel(
         }</li>
         ${modelsLine(day.snowfallModels)}
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
-        <li>🔆 ${show(day.sunshineHours, 'h', 1)} de soleil</li>
+        <li>🔆 ${formatDuration(day.sunshineHours)} de soleil</li>
       </ul>
       <details>
         <summary>Pourquoi ${score.score} ?</summary>

@@ -84,3 +84,13 @@ export function scoreClass(score: number): string {
 export function backButton(): string {
   return '<button type="button" class="back-button" data-back>← Retour</button>';
 }
+
+/** Durée en heures décimales écrite en heures et minutes : 8.8 → « 8 h 48 », 0.5 → « 30 min ». */
+export function formatDuration(hours: number | null): string {
+  if (hours === null) return '–';
+  const total = Math.round(hours * 60);
+  const h = Math.floor(total / 60);
+  const min = total % 60;
+  if (h === 0) return `${min}\u00a0min`;
+  return `${h}\u00a0h${min > 0 ? `\u00a0${String(min).padStart(2, '0')}` : ''}`;
+}
