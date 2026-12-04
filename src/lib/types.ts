@@ -111,6 +111,8 @@ export interface DayForecast {
   visibilityMin: number | null;
   /** Isotherme 0 °C maximal (m). */
   freezingLevelMax: number | null;
+  /** Température ressentie la plus froide (°C), vent compris. Absente de l'historique. */
+  feelsLikeMin?: number | null;
 }
 
 /** Prévisions pour une altitude d'une station. */
@@ -127,6 +129,8 @@ export interface HourForecast {
   cloudCover: number | null;
   /** Code météo WMO de l'heure (icône du bandeau « Maintenant »). */
   weatherCode?: number | null;
+  /** Température ressentie (°C), vent compris. */
+  feelsLike?: number | null;
 }
 
 export interface LevelForecast {

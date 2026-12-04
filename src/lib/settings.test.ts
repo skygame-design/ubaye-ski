@@ -53,18 +53,35 @@ describe('parseSettings', () => {
       daysBefore: 1,
       hour: 18,
       requireAgreement: false,
+      bluebird: true,
     });
     expect(
       parseSettings({ alerts: { enabled: true, thresholdCm: 35, daysBefore: 2, hour: 7 } }).alerts,
-    ).toEqual({ enabled: true, thresholdCm: 35, daysBefore: 2, hour: 7, requireAgreement: false });
+    ).toEqual({
+      enabled: true,
+      thresholdCm: 35,
+      daysBefore: 2,
+      hour: 7,
+      requireAgreement: false,
+      bluebird: true,
+    });
     expect(
       parseSettings({ alerts: { enabled: 'oui', thresholdCm: 500, daysBefore: 9, hour: 3 } })
         .alerts,
-    ).toEqual({ enabled: false, thresholdCm: 60, daysBefore: 3, hour: 6, requireAgreement: false });
+    ).toEqual({
+      enabled: false,
+      thresholdCm: 60,
+      daysBefore: 3,
+      hour: 6,
+      requireAgreement: false,
+      bluebird: true,
+    });
     expect(parseSettings({ alerts: { requireAgreement: true } }).alerts.requireAgreement).toBe(
       true,
     );
     expect(parseSettings({ alerts: { thresholdCm: 1 } }).alerts.thresholdCm).toBe(5);
+    // Grand beau après la neige : activé par défaut, désactivable.
+    expect(parseSettings({ alerts: { bluebird: false } }).alerts.bluebird).toBe(false);
   });
 });
 

@@ -73,7 +73,23 @@ describe('parseForecastResponse', () => {
       gust: 30,
       cloudCover: 40,
       weatherCode: null,
+      // −4 °C avec 20 km/h de vent moyen.
+      feelsLike: -10.3,
     });
+  });
+
+  it('calcule le ressenti le plus froid des heures de ski', () => {
+    const [day] = parseForecastResponse([makeLocation()], [TEST_STATIONS[1]], fetchedAt)
+      .forecasts[0].days;
+    expect(day.feelsLikeMin).toBe(-10.3);
+  });
+
+  it('sans vent horaire (historique) : pas de ressenti', () => {
+    const location = makeLocation();
+    delete (location.hourly as Record<string, unknown>).wind_speed_10m;
+    const [forecast] = parseForecastResponse([location], [TEST_STATIONS[1]], fetchedAt).forecasts;
+    expect(forecast.days[0].feelsLikeMin).toBeNull();
+    expect(forecast.hours![10].feelsLike).toBeNull();
   });
 
   it('accepte un objet seul (cas d’une unique altitude)', () => {

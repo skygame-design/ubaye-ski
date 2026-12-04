@@ -90,6 +90,10 @@ function renderAlerts(settings: Settings): string {
           <input type="checkbox" name="alerts.requireAgreement" ${settings.alerts.requireAgreement ? 'checked' : ''} />
           Seulement si les modèles (AROME, ECMWF, ICON) sont d’accord
         </label>
+        <label class="choice">
+          <input type="checkbox" name="alerts.bluebird" ${settings.alerts.bluebird ? 'checked' : ''} />
+          Aussi le grand beau le lendemain d’une chute (6 h de soleil ou plus, peu de vent)
+        </label>
         ${slider('alerts.thresholdCm', 'À partir de (neige fraîche sur la journée)', thresholdCm, ALERT_THRESHOLD_RANGE)}
         <label class="slider">
           <span class="slider-label">Notification</span>

@@ -204,6 +204,17 @@ Sous la carte « Meilleure option » : un petit tableau, une ligne par station, 
 fait (icône), la température de l'heure en cours en haut puis en bas du domaine, et les rafales
 (`src/lib/now.ts`, testé ; données heure par heure d'Open-Meteo).
 
+### Température ressentie
+
+Le vent refroidit : par −5 °C et 40 km/h de vent, on ressent environ −14 °C. Le ressenti est
+calculé avec la formule de refroidissement éolien d'Environnement Canada, utilisée aussi par
+Météo-France (`src/lib/feelsLike.ts`, testé), à partir de la température et du vent moyen de
+chaque heure (Open-Meteo). Il apparaît :
+
+- dans les colonnes Haut et Bas : « 🥶 ressenti » le plus froid entre 9 h et 17 h ;
+- dans le bandeau « Maintenant » et la frise heure par heure (« ress. »), seulement quand il est
+  au moins 3 °C plus froid que la température.
+
 ### Dans chaque carte de station (Aujourd'hui)
 
 La carte montre d'abord l'essentiel, puis le détail se déplie d'un toucher (pensé pour le
@@ -211,8 +222,8 @@ téléphone) :
 
 1. nom, logo et score de la station, avec des pastilles « remontées ouvertes » et « risque
    d'avalanche » ;
-2. **Haut** et **Bas** du domaine côte à côte : score, temps, températures, neige fraîche, neige
-   au sol, rafales ;
+2. **Haut** et **Bas** du domaine côte à côte : score, temps, températures, ressenti, neige
+   fraîche, neige au sol, rafales ;
 3. quatre lignes repliables : **🌤️ Météo heure par heure** (neige attendue d'ici 24 h visible, frise
    des prochaines heures dépliée), **🧭 Vent** (direction et rafales visibles, versants et
    secteurs abrités dépliés), **❄️ Neige** (limite pluie-neige visible, avec « ⚠ pluie
@@ -267,6 +278,10 @@ neige au sol, elle, est recalée sur les mesures Météo-France pendant la saiso
   l'autorisation à l'activation.
 - Les prévisions ne sont mises à jour qu'à l'ouverture de l'appli : l'ouvrir de temps en temps
   garde les alertes à jour (une notification devenue fausse est annulée).
+- **Grand beau après la neige** (case cochée par défaut) : prévient aussi des journées de soleil
+  qui suivent une chute de neige. La veille, au moins le seuil de neige fraîche ; le jour même,
+  6 h de soleil ou plus, plus de neige (≤ 1 cm) et des rafales ≤ 50 km/h. Bandeau « ☀️ Grand beau
+  après la neige » dans Aujourd'hui et notification séparée (même moment que la poudreuse).
 - Code : `src/lib/alerts.ts` (repérage et planification, testés), `src/lib/notifications.ts`
   (programmation Android via `@capacitor/local-notifications`).
 

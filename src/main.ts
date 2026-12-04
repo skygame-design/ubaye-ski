@@ -3,7 +3,7 @@ import './style.css';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { registerSW } from 'virtual:pwa-register';
 import stationsData from './data/stations.json';
-import { findPowderAlerts, type PowderAlert } from './lib/alerts';
+import { findBluebirdAlerts, findPowderAlerts, type PowderAlert } from './lib/alerts';
 import { loadForecast, type ForecastResult } from './lib/forecast';
 import {
   notificationsSupported,
@@ -205,10 +205,14 @@ function visibleSummaries(): StationSummary[] | null {
   );
 }
 
-/** Alertes poudreuse du moment (vide si elles sont désactivées). */
+/** Alertes du moment : poudreuse, puis grand beau après la neige (vide si désactivées). */
 function currentAlerts(summaries: StationSummary[]): PowderAlert[] {
-  const { enabled, thresholdCm, requireAgreement } = state.settings.alerts;
-  return enabled ? findPowderAlerts(summaries, thresholdCm, requireAgreement) : [];
+  const { enabled, thresholdCm, requireAgreement, bluebird } = state.settings.alerts;
+  if (!enabled) return [];
+  return [
+    ...findPowderAlerts(summaries, thresholdCm, requireAgreement),
+    ...(bluebird ? findBluebirdAlerts(summaries, thresholdCm, requireAgreement) : []),
+  ];
 }
 
 /** Met à jour les notifications programmées (APK) selon les prévisions et les réglages. */
@@ -424,8 +428,9 @@ function onSettingsInput(input: HTMLInputElement): void {
     return;
   }
 
-  if (input.name === 'alerts.requireAgreement') {
-    updateSettings({ ...current, alerts: { ...current.alerts, requireAgreement: input.checked } });
+  if (input.name === 'alerts.requireAgreement' || input.name === 'alerts.bluebird') {
+    const key = input.name === 'alerts.bluebird' ? 'bluebird' : 'requireAgreement';
+    updateSettings({ ...current, alerts: { ...current.alerts, [key]: input.checked } });
     syncNotifications();
     return;
   }

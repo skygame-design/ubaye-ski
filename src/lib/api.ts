@@ -1,5 +1,6 @@
 // Module d'accès à l'API Open-Meteo : construction de l'URL, appel réseau, décodage.
 // Documentation : https://open-meteo.com/en/docs
+import { feelsLike } from './feelsLike';
 import type { DayForecast, ForecastBundle, HourForecast, LevelForecast, Station } from './types';
 
 export const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
@@ -39,7 +40,13 @@ export const HOURLY_VARIABLES = [
 ];
 
 /** Variables horaires en plus pour la vue « Jour » (prévisions seulement, pas l'historique). */
-const HOURLY_DETAIL_VARIABLES = ['temperature_2m', 'snowfall', 'wind_gusts_10m', 'weather_code'];
+const HOURLY_DETAIL_VARIABLES = [
+  'temperature_2m',
+  'snowfall',
+  'wind_gusts_10m',
+  'weather_code',
+  'wind_speed_10m',
+];
 
 /** Heures de ski utilisées pour résumer les données horaires (9 h à 17 h inclus). */
 const SKI_HOURS = { first: 9, last: 17 };
@@ -196,6 +203,26 @@ function round(value: number | null, decimals = 1): number | null {
   return Math.round(value * factor) / factor;
 }
 
+/**
+ * Ressenti le plus froid des heures de ski (température et vent moyen de chaque heure).
+ * Null si le vent horaire n'est pas dans la réponse (historique, anciennes données en cache).
+ */
+function skiFeelsLikeMin(hourly: RawBlock | undefined, date: string): number | null {
+  if (!hourly || !Array.isArray(hourly.wind_speed_10m)) return null;
+  const values: number[] = [];
+  hourly.time.forEach((time, index) => {
+    if (!time.startsWith(date)) return;
+    const hour = Number(time.slice(11, 13));
+    if (hour < SKI_HOURS.first || hour > SKI_HOURS.last) return;
+    const value = feelsLike(
+      valueAt(hourly, 'temperature_2m', index),
+      valueAt(hourly, 'wind_speed_10m', index),
+    );
+    if (value !== null) values.push(value);
+  });
+  return minimum(values);
+}
+
 function parseDays(location: RawLocation): DayForecast[] {
   const { daily, hourly } = location;
   if (!daily || !Array.isArray(daily.time)) {
@@ -221,6 +248,7 @@ function parseDays(location: RawLocation): DayForecast[] {
       cloudCover: round(average(skiHourValues(hourly, 'cloud_cover', date)), 0),
       visibilityMin: minimum(skiHourValues(hourly, 'visibility', date)),
       freezingLevelMax: maximum(skiHourValues(hourly, 'freezing_level_height', date)),
+      feelsLikeMin: skiFeelsLikeMin(hourly, date),
     };
   });
 }
@@ -242,6 +270,10 @@ function parseHours(location: RawLocation): HourForecast[] | undefined {
     gust: valueAt(hourly, 'wind_gusts_10m', i),
     cloudCover: valueAt(hourly, 'cloud_cover', i),
     weatherCode: valueAt(hourly, 'weather_code', i),
+    feelsLike: feelsLike(
+      valueAt(hourly, 'temperature_2m', i),
+      valueAt(hourly, 'wind_speed_10m', i),
+    ),
   }));
 }
 

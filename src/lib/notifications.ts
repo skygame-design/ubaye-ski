@@ -62,7 +62,7 @@ export async function syncPowderNotifications(
       await LocalNotifications.createChannel({
         id: CHANNEL_ID,
         name: 'Alertes poudreuse',
-        description: 'Chutes de neige annoncées dans les stations suivies',
+        description: 'Chutes de neige annoncées et grand beau après la neige',
         importance: 4,
       });
       // Une notification reprogrammée remplace la précédente (même identifiant).

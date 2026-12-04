@@ -9,6 +9,8 @@ export interface LevelDay {
   level: Level;
   day: DayForecast;
   score: DayScore;
+  /** La veille (neige tombée la veille, pour l'alerte « grand beau après la neige »). */
+  previousDay?: DayForecast | null;
 }
 
 /** Une station pour un jour : score global + détail par altitude. */
@@ -53,7 +55,14 @@ export function buildSummaries(
       );
       if (!forecast) return [];
       const scores = scoreLevel(forecast, config);
-      return [forecast.days.map((day, i) => ({ level, day, score: scores[i] }))];
+      return [
+        forecast.days.map((day, i): LevelDay => ({
+          level,
+          day,
+          score: scores[i],
+          previousDay: forecast.days[i - 1] ?? null,
+        })),
+      ];
     });
 
     const dates = levelSeries[0]?.map((d) => d.day.date).filter((date) => date >= today) ?? [];

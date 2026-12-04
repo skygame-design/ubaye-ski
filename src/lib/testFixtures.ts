@@ -60,6 +60,7 @@ export function makeLocation() {
       temperature_2m: hourlySeries(-4, -9),
       snowfall: hourlySeries(1.4, 0),
       wind_gusts_10m: hourlySeries(30, 12),
+      wind_speed_10m: hourlySeries(20, 5),
     },
   };
 }

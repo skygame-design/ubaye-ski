@@ -808,6 +808,11 @@ details summary {
   border-left: 6px solid var(--series-1);
 }
 
+/* Grand beau après la neige : même bandeau, bord jaune (le titre et l'icône ☀️ suffisent à le distinguer). */
+.powder-banner.bluebird {
+  border-left-color: var(--series-2);
+}
+
 .powder-title {
   margin: 0 0 4px;
   font-weight: 700;
@@ -1588,6 +1593,19 @@ details summary {
 
 .h-snow {
   font-weight: 700;
+}
+
+/* Ressenti (vent compris), seulement quand il est nettement plus froid que la température. */
+.h-feel {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.now-feel {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 /* « Tirer pour actualiser » : icône ronde qui descend du haut de l'écran. */

@@ -10,7 +10,7 @@ import { snowLine } from '../lib/snowLine';
 import { parisTime, sectorsSun, sunTimes } from '../lib/sun';
 import { riskBadge } from './avalancheView';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
-import type { Sector, Station } from '../lib/types';
+import type { HourForecast, Sector, Station } from '../lib/types';
 import { compassName, windAdvice } from '../lib/wind';
 import {
   formatLongDay,
@@ -71,6 +71,11 @@ function renderLevel(
       <ul class="facts">
         <li><span aria-hidden="true">${weather.icon}</span> ${weather.label}</li>
         <li>🌡️ ${showTemperature(day.tempMin, units)} / ${showTemperature(day.tempMax, units)}</li>
+        ${
+          day.feelsLikeMin !== null && day.feelsLikeMin !== undefined
+            ? `<li title="Température ressentie la plus froide entre 9 h et 17 h, vent compris">🥶 ressenti ${showTemperature(day.feelsLikeMin, units)}</li>`
+            : ''
+        }
         <li>❄️ <strong>${show(day.snowfall, 'cm', 1)}</strong> fraîche</li>
         <li>🏔️ ${show(day.snowDepth, 'cm')} au sol${mf}</li>
         <li>💨 rafales ${showWind(day.gustMax, units)}</li>
@@ -78,20 +83,37 @@ function renderLevel(
     </div>`;
 }
 
-/** Bandeau des alertes poudreuse (jours à venir où la chute atteint le seuil choisi). */
+/**
+ * Bandeaux des alertes : jours de poudreuse (chute qui atteint le seuil choisi), puis journées
+ * de grand beau qui suivent une chute de neige.
+ */
 function renderPowderBanner(alerts: PowderAlert[], thresholdCm: number): string {
-  if (alerts.length === 0) return '';
-  const items = alerts
-    .map(
-      (alert) =>
-        `<li><strong>${formatLongDay(alert.date)}</strong> : ${alert.spots.slice(0, 3).map(spotText).join(' · ')}</li>`,
+  const section = (list: PowderAlert[], title: string, kind: string) => {
+    if (list.length === 0) return '';
+    const items = list
+      .map(
+        (alert) =>
+          `<li><strong>${formatLongDay(alert.date)}</strong> : ${alert.spots.slice(0, 3).map(spotText).join(' · ')}</li>`,
+      )
+      .join('');
+    return `
+      <section class="powder-banner ${kind}" role="status">
+        <p class="powder-title">${title}</p>
+        <ul>${items}</ul>
+      </section>`;
+  };
+  return (
+    section(
+      alerts.filter((a) => a.kind !== 'bluebird'),
+      `❄️ Poudreuse annoncée (${thresholdCm} cm ou plus)`,
+      'powder',
+    ) +
+    section(
+      alerts.filter((a) => a.kind === 'bluebird'),
+      '☀️ Grand beau après la neige',
+      'bluebird',
     )
-    .join('');
-  return `
-    <section class="powder-banner" role="status">
-      <p class="powder-title">❄️ Poudreuse annoncée (${thresholdCm} cm ou plus)</p>
-      <ul>${items}</ul>
-    </section>`;
+  );
 }
 
 /**
@@ -218,10 +240,24 @@ function renderSnow(
     </details>`;
 }
 
+/** Écart à partir duquel le ressenti est signalé dans la frise et le bandeau « Maintenant » (°C). */
+const FEELS_LIKE_GAP = 3;
+
+/** Vrai si le vent rend l'heure nettement plus froide que la température affichée. */
+function chilly(hour: HourForecast): boolean {
+  return (
+    hour.temperature !== null &&
+    hour.feelsLike !== null &&
+    hour.feelsLike !== undefined &&
+    hour.feelsLike <= hour.temperature - FEELS_LIKE_GAP
+  );
+}
+
 /**
  * Section repliable « Météo heure par heure » : frise des prochaines heures (défilement
  * horizontal) avec heure, temps, température en haut (en gras) et en bas du domaine, neige et
- * rafales. Le résumé visible annonce la neige attendue d'ici 24 h.
+ * rafales (et le ressenti quand le vent refroidit nettement). Le résumé visible annonce la
+ * neige attendue d'ici 24 h.
  */
 function renderNextHours(now: StationNow | undefined, units: Units): string {
   if (!now) return '';
@@ -241,14 +277,15 @@ function renderNextHours(now: StationNow | undefined, units: Units): string {
           <span class="h-icon" title="${weather.label}" aria-label="${weather.label}">${weather.icon}</span>
           <strong class="h-temp">${showTemperature(hour.temperature, units)}</strong>
           ${lowTemp ? `<span class="h-low">${lowTemp}</span>` : ''}
+          ${chilly(hour) ? `<span class="h-feel" title="Température ressentie, vent compris">ress. ${showTemperature(hour.feelsLike!, units)}</span>` : ''}
           ${snow}
           <span class="h-gust">💨 ${showWind(hour.gust, units)}</span>
         </li>`;
     })
     .join('');
   const legend = low
-    ? `En gras : ${top.elevation} m · dessous : ${low.elevation} m`
-    : `Altitude : ${top.elevation} m`;
+    ? `En gras : ${top.elevation} m · dessous : ${low.elevation} m · « ress. » : ressenti à ${top.elevation} m, vent compris`
+    : `Altitude : ${top.elevation} m · « ress. » : ressenti, vent compris`;
   const snowTotal = top.next.reduce((sum, hour) => sum + (hour.snowfall ?? 0), 0);
   const snowHint =
     snowTotal >= 0.5
@@ -345,7 +382,11 @@ function renderNow(now: StationNow[], units: Units): string {
         <tr class="station-${colorIndex + 1}">
           <th scope="row"><span class="now-station">${stationMark(station)}<span class="now-name">${station.name}</span></span></th>
           <td class="now-icon" title="${weather.label}"><span role="img" aria-label="${weather.label}">${weather.icon}</span></td>
-          <td class="now-temp" title="${top.elevation} m">${showTemperature(top.hour.temperature, units)}</td>
+          <td class="now-temp" title="${top.elevation} m">${showTemperature(top.hour.temperature, units)}${
+            chilly(top.hour)
+              ? `<small class="now-feel" title="Température ressentie, vent compris">ress. ${showTemperature(top.hour.feelsLike!, units)}</small>`
+              : ''
+          }</td>
           <td class="now-low" title="${low ? `${low.elevation} m` : ''}">${low ? showTemperature(low.hour.temperature, units) : ''}</td>
           <td class="now-wind">${gusts.length ? `💨 ${showWind(Math.max(...gusts), units)}` : ''}</td>
         </tr>`;

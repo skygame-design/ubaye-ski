@@ -30,6 +30,8 @@ export interface Settings {
     hour: number;
     /** Ne prévenir que si les modèles AROME / ECMWF / ICON sont d'accord. */
     requireAgreement: boolean;
+    /** Prévenir aussi des journées de grand beau qui suivent une chute de neige. */
+    bluebird: boolean;
   };
 }
 
@@ -42,7 +44,14 @@ export const DEFAULT_SETTINGS: Settings = {
   hiddenStations: [],
   stationOrder: [],
   units: { temperature: 'celsius', wind: 'kmh' },
-  alerts: { enabled: false, thresholdCm: 20, daysBefore: 1, hour: 18, requireAgreement: false },
+  alerts: {
+    enabled: false,
+    thresholdCm: 20,
+    daysBefore: 1,
+    hour: 18,
+    requireAgreement: false,
+    bluebird: true,
+  },
 };
 
 /**
@@ -180,6 +189,7 @@ export function parseSettings(raw: unknown): Settings {
       daysBefore: clampInt(alertsIn.daysBefore, ALERT_DAYS_BEFORE_RANGE, alertDefaults.daysBefore),
       hour: clampInt(alertsIn.hour, ALERT_HOUR_RANGE, alertDefaults.hour),
       requireAgreement: alertsIn.requireAgreement === true,
+      bluebird: typeof alertsIn.bluebird === 'boolean' ? alertsIn.bluebird : alertDefaults.bluebird,
     },
   };
 }

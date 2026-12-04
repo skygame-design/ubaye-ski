@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  alertKey,
+  findBluebirdAlerts,
   findPowderAlerts,
   notificationId,
   notificationText,
   planNotifications,
+  spotText,
   timingText,
   type PowderAlert,
 } from './alerts';
@@ -164,5 +167,63 @@ describe('planNotifications', () => {
   it('oublie les notifications parties depuis plus d’une semaine', () => {
     const planned = { '2027-02-01': '2027-01-31T17:00:00.000Z' };
     expect(planNotifications([], planned, now).planned).toEqual({});
+  });
+});
+
+/** Une altitude pour un jour, avec la veille : neige la veille, soleil, neige et rafales du jour. */
+function bluebirdSummary(
+  fallen: number,
+  sun: number,
+  snowToday = 0,
+  gust = 20,
+  date = '2027-03-02',
+): StationSummary {
+  const day = { ...forecast(date, snowToday), sunshineHours: sun, gustMax: gust };
+  return {
+    station: { id: 'pra-loup', name: 'Pra Loup', latitude: 44, longitude: 6, levels: [] },
+    colorIndex: 0,
+    days: [
+      {
+        date,
+        score: 80,
+        levels: [
+          {
+            level: { id: 'high', label: 'Haut du domaine', elevation: 2500 },
+            day,
+            score: null as never,
+            previousDay: forecast('2027-03-01', fallen),
+          },
+        ],
+      },
+    ],
+  };
+}
+
+describe('findBluebirdAlerts (grand beau après la neige)', () => {
+  it('soleil le lendemain d’une chute qui atteint le seuil', () => {
+    const [alert] = findBluebirdAlerts([bluebirdSummary(25, 7.5)], 20);
+    expect(alert.kind).toBe('bluebird');
+    expect(alert.date).toBe('2027-03-02');
+    expect(spotText(alert.spots[0])).toBe(
+      'Pra Loup (Haut du domaine) : 25 cm la veille, 8 h de soleil',
+    );
+  });
+
+  it('pas d’alerte sans assez de neige la veille, sans soleil, s’il neige encore ou s’il y a du vent', () => {
+    expect(findBluebirdAlerts([bluebirdSummary(10, 8)], 20)).toEqual([]);
+    expect(findBluebirdAlerts([bluebirdSummary(25, 3)], 20)).toEqual([]);
+    expect(findBluebirdAlerts([bluebirdSummary(25, 8, 5)], 20)).toEqual([]);
+    expect(findBluebirdAlerts([bluebirdSummary(25, 8, 0, 70)], 20)).toEqual([]);
+  });
+
+  it('notification distincte de celle de la poudreuse du même jour', () => {
+    const [bluebird] = findBluebirdAlerts([bluebirdSummary(25, 8)], 20);
+    expect(notificationId(alertKey(bluebird))).toBe(1_020_270_302);
+    expect(notificationId('2027-03-02')).toBe(20_270_302);
+    expect(notificationText(bluebird).title).toBe('☀️ Grand beau après la neige mardi 2 mars');
+    const powder: PowderAlert = { date: '2027-03-02', kind: 'powder', spots: [] };
+    const plan = planNotifications([powder, bluebird], {}, new Date('2027-02-25T10:00:00'));
+    expect(Object.keys(plan.planned).sort()).toEqual(['2027-03-02', 'bluebird:2027-03-02']);
+    expect(new Set(plan.toSchedule.map((n) => n.id)).size).toBe(2);
   });
 });
