@@ -1406,3 +1406,39 @@ details summary {
 .h-snow {
   font-weight: 700;
 }
+
+/* « Tirer pour actualiser » : icône ronde qui descend du haut de l'écran. */
+.pull-indicator {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translate(-50%, 0);
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+  pointer-events: none;
+}
+
+.pull-indicator.dragging {
+  transition: none;
+}
+
+/* Seuil atteint : l'icône se remplit (repère en plus du mouvement). */
+.pull-indicator.ready {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.pull-indicator.spinning .icon {
+  animation: spin 0.9s linear infinite;
+}

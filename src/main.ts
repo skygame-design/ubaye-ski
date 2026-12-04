@@ -26,6 +26,7 @@ import { buildSummaries, type StationSummary } from './lib/summary';
 import type { ForecastBundle } from './lib/types';
 import { renderAvalanche } from './ui/avalancheView';
 import { renderWebcams } from './ui/webcamView';
+import { setupPullToRefresh } from './ui/pullToRefresh';
 import { ICON_COMPARE, ICON_REFRESH, ICON_SETTINGS, ICON_TODAY, ICON_WEEK } from './ui/icons';
 import type { Station } from './lib/types';
 import type { HistoryFile } from './lib/history';
@@ -449,6 +450,7 @@ function main(): void {
     </main>`;
 
   document.querySelector('#refresh')!.addEventListener('click', () => refresh(true));
+  setupPullToRefresh(() => refresh(true));
   window.addEventListener('hashchange', () => {
     renderView();
     // Plan, bulletin et webcams s'ouvrent en haut de page (pas à la hauteur de la carte cliquée).
