@@ -13,6 +13,9 @@ import {
 import {
   DEFAULT_SETTINGS,
   loadSettings,
+  makeFavorite,
+  moveStation,
+  orderBy,
   parseSettings,
   saveSettings,
   toScoreConfig,
@@ -156,8 +159,13 @@ function visibleSummaries(): StationSummary[] | null {
   if (!bundle) return null;
   const { settings } = state;
   // Toutes les stations sont calculées (couleurs fixes), puis on retire celles masquées.
-  return buildSummaries(stations, bundle, todayInParis(), toScoreConfig(settings)).filter(
-    (s) => !settings.hiddenStations.includes(s.station.id),
+  // Puis rangées dans l'ordre choisi (station favorite en premier).
+  return orderBy(
+    buildSummaries(stations, bundle, todayInParis(), toScoreConfig(settings)).filter(
+      (s) => !settings.hiddenStations.includes(s.station.id),
+    ),
+    (s) => s.station.id,
+    settings.stationOrder,
   );
 }
 
@@ -300,7 +308,11 @@ function renderView(): void {
     const powder = settings.alerts.enabled
       ? { alerts: currentAlerts(summaries), thresholdCm: settings.alerts.thresholdCm }
       : null;
-    const visibleStations = stations.filter((s) => !settings.hiddenStations.includes(s.id));
+    const visibleStations = orderBy(
+      stations.filter((s) => !settings.hiddenStations.includes(s.id)),
+      (s) => s.id,
+      settings.stationOrder,
+    );
     const now = currentConditions(state.result!.bundle!, visibleStations, currentHourKey());
     content.innerHTML = renderToday(
       summaries,
@@ -472,6 +484,24 @@ function main(): void {
     const zoomButton = target.closest<HTMLButtonElement>('[data-zoom]');
     const periodButton = target.closest<HTMLButtonElement>('[data-period]');
     const metricButton = target.closest<HTMLButtonElement>('[data-metric]');
+    // Réglages : ordre des stations et station favorite.
+    const moveButton = target.closest<HTMLButtonElement>('[data-move]');
+    const favoriteButton = target.closest<HTMLButtonElement>('[data-favorite]');
+    if (moveButton || favoriteButton) {
+      const ids = stations.map((s) => s.id);
+      const { stationOrder } = state.settings;
+      const order = moveButton
+        ? moveStation(
+            stationOrder,
+            ids,
+            moveButton.dataset.move!,
+            Number(moveButton.dataset.delta) as -1 | 1,
+          )
+        : makeFavorite(stationOrder, ids, favoriteButton!.dataset.favorite!);
+      updateSettings({ ...state.settings, stationOrder: order });
+      renderView();
+      return;
+    }
     // Retour : écran précédent, ou Aujourd'hui si l'écran a été ouvert directement.
     if (target.closest('[data-back]')) {
       if (history.length > 1) history.back();

@@ -6,6 +6,7 @@ import {
   ALERT_HOUR_RANGE,
   ALERT_THRESHOLD_RANGE,
   maxScore,
+  orderBy,
   POINTS_RANGE,
   type Settings,
 } from '../lib/settings';
@@ -133,15 +134,29 @@ export function totalText(settings: Settings): string {
 }
 
 export function renderSettings(settings: Settings, stations: Station[]): string {
-  const stationBoxes = stations
-    .map(
-      (station, index) => `
-      <label class="choice station-${(station.colorIndex ?? index) + 1}">
-        <input type="checkbox" name="station" value="${station.id}"
-               ${settings.hiddenStations.includes(station.id) ? '' : 'checked'} />
-        ${stationMark(station)}${station.name}
-      </label>`,
-    )
+  // Stations dans l'ordre choisi : interrupteur « affichée », boutons ↑ ↓ et ★ favorite.
+  const ordered = orderBy(stations, (s) => s.id, settings.stationOrder);
+  const stationBoxes = ordered
+    .map((station, position) => {
+      const favorite = position === 0;
+      return `
+      <div class="station-row">
+        <label class="choice station-${(station.colorIndex ?? stations.indexOf(station)) + 1}">
+          <input type="checkbox" name="station" value="${station.id}"
+                 ${settings.hiddenStations.includes(station.id) ? '' : 'checked'} />
+          ${stationMark(station)}${station.name}
+        </label>
+        <div class="row-actions">
+          <button type="button" class="icon-button small" data-favorite="${station.id}"
+            aria-pressed="${favorite}" title="${favorite ? 'Station favorite' : 'Mettre en favorite'}"
+            aria-label="${favorite ? `${station.name} : station favorite` : `Mettre ${station.name} en favorite`}">${favorite ? '★' : '☆'}</button>
+          <button type="button" class="icon-button small" data-move="${station.id}" data-delta="-1"
+            aria-label="Monter ${station.name}" ${position === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="icon-button small" data-move="${station.id}" data-delta="1"
+            aria-label="Descendre ${station.name}" ${position === ordered.length - 1 ? 'disabled' : ''}>↓</button>
+        </div>
+      </div>`;
+    })
     .join('');
 
   return `
@@ -149,6 +164,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
     <form id="settings-form" class="settings">
       <fieldset>
         <legend>Stations affichées</legend>
+        <p class="meta">★ station favorite : affichée en premier partout. ↑ ↓ : ordre des stations.</p>
         ${stationBoxes}
         <p class="meta" id="stations-hint"></p>
       </fieldset>

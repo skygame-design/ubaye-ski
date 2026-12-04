@@ -4,6 +4,9 @@ import type { KeyValueStorage } from './cache';
 import {
   DEFAULT_SETTINGS,
   loadSettings,
+  makeFavorite,
+  moveStation,
+  orderBy,
   maxScore,
   parseSettings,
   saveSettings,
@@ -105,5 +108,28 @@ describe('toScoreConfig', () => {
 
   it('calcule le score maximal possible', () => {
     expect(maxScore(DEFAULT_SETTINGS)).toBe(100);
+  });
+});
+
+describe('ordre des stations et favorite', () => {
+  const all = ['pra-loup', 'le-sauze', 'la-foux'];
+
+  it('range selon l’ordre choisi, les stations inconnues à la suite', () => {
+    expect(orderBy(all, (id) => id, ['la-foux'])).toEqual(['la-foux', 'pra-loup', 'le-sauze']);
+    expect(orderBy(all, (id) => id, [])).toEqual(all);
+  });
+
+  it('monter, descendre (sans sortir de la liste)', () => {
+    expect(moveStation([], all, 'le-sauze', -1)).toEqual(['le-sauze', 'pra-loup', 'la-foux']);
+    expect(moveStation([], all, 'la-foux', 1)).toEqual(all);
+  });
+
+  it('favorite : passe en tête', () => {
+    expect(makeFavorite(['le-sauze'], all, 'la-foux')).toEqual(['la-foux', 'le-sauze', 'pra-loup']);
+  });
+
+  it('ordre relu depuis le stockage (valeurs incorrectes ignorées)', () => {
+    expect(parseSettings({ stationOrder: ['la-foux', 3, null] }).stationOrder).toEqual(['la-foux']);
+    expect(parseSettings(null).stationOrder).toEqual([]);
   });
 });

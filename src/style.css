@@ -1461,3 +1461,29 @@ details.sun ul {
   font-size: 0.9rem;
   line-height: 1.6;
 }
+
+/* Réglages : une ligne par station (interrupteur, logo, nom) avec ★ ↑ ↓ à droite. */
+.station-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--grid);
+}
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.icon-button.small {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  font-size: 1.1rem;
+}
+
+.icon-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
