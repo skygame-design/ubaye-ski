@@ -67,7 +67,8 @@
           "embed": "https://www.skaping.com/pra-loup/peguieou"
         }
       ]
-    }
+    },
+    "logo": "logos/pra-loup.webp"
   },
   {
     "id": "le-sauze",
@@ -137,7 +138,8 @@
           "image": "https://broadcast.viewsurf.com/544939ad56b1aec93837d36ed8daa377/capture/20562/posterRedirect"
         }
       ]
-    }
+    },
+    "logo": "logos/le-sauze.webp"
   },
   {
     "id": "la-foux",
@@ -204,6 +206,7 @@
         "aspect": 66
       }
     ],
-    "colorIndex": 3
+    "colorIndex": 3,
+    "logo": "logos/la-foux.webp"
   }
 ]

@@ -17,6 +17,7 @@ import {
   show,
   showTemperature,
   showWind,
+  stationMark,
   weatherInfo,
   type Units,
 } from './format';
@@ -163,7 +164,7 @@ function renderNow(now: StationNow[], units: Units): string {
         : '';
       return `
         <div class="now-item station-${colorIndex + 1}">
-          <p class="now-name"><span class="swatch" aria-hidden="true"></span>${station.name}</p>
+          <p class="now-name">${stationMark(station)}${station.name}</p>
           <p class="now-values"><span class="now-icon" title="${weather.label}" aria-label="${weather.label}">${weather.icon}</span>${temps}${wind}</p>
         </div>`;
     })
@@ -205,7 +206,7 @@ export function renderToday(
       return `
         <article class="card station-${colorIndex + 1}">
           <header class="card-head">
-            <h2><span class="swatch" aria-hidden="true"></span>${station.name}</h2>
+            <h2>${stationMark(station)}${station.name}</h2>
             ${scoreBadge(stationDay.score, 'large')}
           </header>
           ${station.note ? `<p class="meta station-note">${station.note}</p>` : ''}

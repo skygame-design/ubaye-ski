@@ -1,4 +1,5 @@
 // Cohérence de stations.json (fichier fait pour être complété à la main).
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Station } from '../lib/types';
 import stationsData from './stations.json';
@@ -49,5 +50,11 @@ describe('stations.json', () => {
     expect(foux.sectors).toHaveLength(5);
     expect(foux.avalancheMassif).toBe('haut-var-haut-verdon');
     expect(foux.pisteMap?.image).toBe('plans/la-foux.webp');
+  });
+
+  it('chaque logo existe dans public/', () => {
+    for (const s of stations) {
+      if (s.logo) expect(existsSync(`public/${s.logo}`), s.logo).toBe(true);
+    }
   });
 });

@@ -44,6 +44,8 @@ export interface Station {
   sectors?: Sector[];
   /** Plan des pistes (facultatif) : image affichée dans l'appli et PDF d'origine s'il existe. */
   pisteMap?: { image: string; pdf?: string };
+  /** Logo carré de la station (fichier dans public/), affiché sur Aujourd'hui et Semaine. */
+  logo?: string;
   /** Webcams de la station (facultatif) : page officielle et caméras affichées dans l'appli. */
   webcams?: Webcams;
   /** Remarque affichée sous le nom (facultatif) : « Reliée à Pra Loup… ». */

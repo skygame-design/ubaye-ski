@@ -1,5 +1,6 @@
 // Petites fonctions de mise en forme partagées par les écrans.
 import type { Settings } from '../lib/settings';
+import type { Station } from '../lib/types';
 import { convertTemperature, convertWind, temperatureSymbol, windSymbol } from '../lib/units';
 
 /** Unités choisies dans les réglages. */
@@ -93,4 +94,14 @@ export function formatDuration(hours: number | null): string {
   const min = total % 60;
   if (h === 0) return `${min}\u00a0min`;
   return `${h}\u00a0h${min > 0 ? `\u00a0${String(min).padStart(2, '0')}` : ''}`;
+}
+
+/**
+ * Repère d'une station devant son nom : son logo s'il existe, sinon la pastille de couleur
+ * (le Comparateur garde toujours la pastille, qui rappelle la couleur des courbes).
+ */
+export function stationMark(station: Station): string {
+  return station.logo
+    ? `<img class="station-logo" src="${station.logo}" alt="" aria-hidden="true" />`
+    : '<span class="swatch" aria-hidden="true"></span>';
 }

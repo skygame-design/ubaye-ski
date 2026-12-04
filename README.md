@@ -127,6 +127,9 @@ scripts/update-bra.mjs`.
   (Pra Loup) ou webcam-hd (La Foux). Les sites des stations eux-mêmes refusent d'être intégrés :
   un lien « Voir sur le site de la station » reste disponible. Liste dans `stations.json`
   (`webcams.cameras`, chacune avec `image` **ou** `embed`).
+- **Logos** : chaque station a son logo (`logo` dans `stations.json`, fichiers carrés 128 px dans
+  `public/logos/`, sur fond blanc), affiché sur Aujourd'hui et Semaine ; le Comparateur garde
+  les pastilles de couleur des courbes.
 - **Bouton « ← Retour »** en haut du plan des pistes, du bulletin d'avalanche et des webcams.
 - Couleurs des stations : bleu, jaune, rouge (validées pour les daltoniens), chacune avec son
   motif de trait et sa forme de point dans les graphiques. Le champ facultatif `colorIndex` de

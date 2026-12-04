@@ -1,6 +1,6 @@
 // Écran « Semaine » : 7 jours, score par jour et par station, meilleur jour mis en évidence.
 import { bestDateOverall, bestDayOf, type StationSummary } from '../lib/summary';
-import { formatDay, scoreClass, scoreLabel, weatherInfo } from './format';
+import { formatDay, scoreClass, scoreLabel, stationMark, weatherInfo } from './format';
 
 export function renderWeek(summaries: StationSummary[]): string {
   const dates = summaries.find((s) => s.days.length > 0)?.days.map((d) => d.date) ?? [];
@@ -38,7 +38,7 @@ export function renderWeek(summaries: StationSummary[]): string {
       </td>`;
   };
   const stationName = (summary: StationSummary): string =>
-    `<span class="swatch" aria-hidden="true"></span>${summary.station.name}`;
+    `${stationMark(summary.station)}${summary.station.name}`;
 
   // Tablette : une ligne par station, les jours en colonnes (défilement de gauche à droite).
   const rows = summaries
