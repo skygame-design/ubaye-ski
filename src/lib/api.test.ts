@@ -72,6 +72,7 @@ describe('parseForecastResponse', () => {
       snowfall: 1.4,
       gust: 30,
       cloudCover: 40,
+      weatherCode: null,
     });
   });
 

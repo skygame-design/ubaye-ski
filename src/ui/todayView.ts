@@ -4,6 +4,7 @@ import type { BraSummary } from '../lib/bra';
 import { agreementText, consensusValuesText, snowConsensus } from '../lib/consensus';
 import type { ScoreDetail } from '../lib/score';
 import type { Correction } from '../lib/snowCorrection';
+import type { StationNow } from '../lib/now';
 import { riskBadge } from './avalancheView';
 import { bestOptionOn, type LevelDay, type StationSummary } from '../lib/summary';
 import type { Sector } from '../lib/types';
@@ -137,12 +138,49 @@ function renderAvalancheLine(massif: string | undefined, avalanche: AvalancheInf
   return `<p class="avalanche-line">⚠️ Avalanche ${riskBadge(bra.riskMax)} ${bra.riskText ?? ''}</p>`;
 }
 
+/**
+ * Bandeau « Maintenant » : pour chaque station, temps qu'il fait, température de l'heure en cours
+ * en haut puis en bas du domaine, et rafales. Lecture en un coup d'œil.
+ */
+function renderNow(now: StationNow[], units: Units): string {
+  if (now.length === 0) return '';
+  const hour = Number(now[0].levels[0].hour.time.slice(11, 13));
+  const items = now
+    .map(({ station, colorIndex, levels }) => {
+      const top = levels[levels.length - 1].hour;
+      const weather = weatherInfo(top.weatherCode ?? null);
+      const temps = [...levels]
+        .reverse()
+        .map(
+          (l) =>
+            `<span class="now-temp">${showTemperature(l.hour.temperature, units)}<small> ${l.elevation} m</small></span>`,
+        )
+        .join('');
+      const gusts = levels.map((l) => l.hour.gust).filter((g): g is number => g !== null);
+      const wind = gusts.length
+        ? `<span class="now-wind">💨 ${showWind(Math.max(...gusts), units)}</span>`
+        : '';
+      return `
+        <div class="now-item station-${colorIndex + 1}">
+          <p class="now-name"><span class="swatch" aria-hidden="true"></span>${station.name}</p>
+          <p class="now-values"><span class="now-icon" title="${weather.label}" aria-label="${weather.label}">${weather.icon}</span>${temps}${wind}</p>
+        </div>`;
+    })
+    .join('');
+  return `
+    <section class="now-strip" aria-label="Météo maintenant">
+      <p class="now-title">Maintenant · ${hour} h</p>
+      <div class="now-items">${items}</div>
+    </section>`;
+}
+
 export function renderToday(
   summaries: StationSummary[],
   today: string,
   units: Units,
   powder: { alerts: PowderAlert[]; thresholdCm: number } | null = null,
   avalanche: AvalancheInfo = { bulletins: {}, corrections: [] },
+  now: StationNow[] = [],
 ): string {
   const best = bestOptionOn(summaries, today);
   const hero = best
@@ -201,6 +239,7 @@ export function renderToday(
 
   return `
     <h2 class="view-title">${formatLongDay(today)}</h2>
+    ${renderNow(now, units)}
     ${powder ? renderPowderBanner(powder.alerts, powder.thresholdCm) : ''}
     ${hero}
     <div class="cards">${cards}</div>`;

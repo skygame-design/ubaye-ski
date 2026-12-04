@@ -31,6 +31,12 @@ describe('stations.json', () => {
     }
   });
 
+  it('chaque station a une couleur différente (bleu, jaune, turquoise ou rouge)', () => {
+    const colors = stations.map((s, i) => s.colorIndex ?? i);
+    expect(new Set(colors).size).toBe(stations.length);
+    for (const c of colors) expect([0, 1, 2, 3]).toContain(c);
+  });
+
   it('Espace Lumière : La Foux, ses 5 secteurs IGN et son massif', () => {
     const foux = stations.find((s) => s.id === 'la-foux')!;
     expect(foux.sectors).toHaveLength(5);

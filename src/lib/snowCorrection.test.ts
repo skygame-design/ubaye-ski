@@ -20,7 +20,7 @@ const bundle: ForecastBundle = {
       days: [day('2025-03-20', 20), day('2025-03-21', 25), day('2025-03-22', 15)],
     },
     {
-      stationId: 'barcelonnette',
+      stationId: 'vallee',
       levelId: 'valley',
       elevation: 1135,
       days: [day('2025-03-20', 0), day('2025-03-21', 0)],
@@ -42,11 +42,12 @@ const bra: BraSummary = {
 };
 
 describe('stationSide (expositions IGN)', () => {
-  it('Pra Loup et Le Sauze : versant nord ; sans secteurs : moyenne', () => {
+  it('Pra Loup, Le Sauze et La Foux : versant nord ; sans secteurs : moyenne', () => {
     const side = (id: string) => stationSide(stations.find((s) => s.id === id)!);
     expect(side('pra-loup')).toBe('north');
     expect(side('le-sauze')).toBe('north');
-    expect(side('barcelonnette')).toBe('both');
+    expect(side('la-foux')).toBe('north');
+    expect(stationSide({ ...stations[0], sectors: [] })).toBe('both');
   });
 });
 
@@ -70,7 +71,7 @@ describe('correctSnowDepth', () => {
         writtenOn: 'jeudi 20 mars 2025 à 16h',
       },
     ]);
-    // Barcelonnette n'a pas de massif d'avalanche : inchangée.
+    // Point sans massif d'avalanche (absent de stations.json) : inchangé.
     expect(corrected.forecasts[1]).toBe(bundle.forecasts[1]);
   });
 

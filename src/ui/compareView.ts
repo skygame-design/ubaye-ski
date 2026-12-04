@@ -306,8 +306,7 @@ export function renderCompare<T>(
       <h3>Lecture</h3>
       <ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>
     </section>
-    ${renderTable(data, metric, period)}
-    <p class="meta">Barcelonnette n’a qu’une altitude (vallée) : elle apparaît dans les deux cas.</p>`;
+    ${renderTable(data, metric, period)}`;
 }
 
 /**

@@ -39,7 +39,8 @@ export function buildSummaries(
   today: string,
   config: ScoreConfig = DEFAULT_SCORE_CONFIG,
 ): StationSummary[] {
-  return stations.map((station, colorIndex) => {
+  return stations.map((station, index) => {
+    const colorIndex = station.colorIndex ?? index;
     // Pour chaque altitude : ses jours, chacun avec son score.
     const levelSeries = station.levels.flatMap((level) => {
       const forecast = bundle.forecasts.find(

@@ -1,7 +1,7 @@
 # Ubaye Ski
 
 Tableau de bord neige et météo pour choisir **où et quand skier dans l'Ubaye et l'Espace
-Lumière** : Pra Loup, Le Sauze / Super-Sauze, Barcelonnette et Val d'Allos – La Foux. Chaque journée reçoit un **score de 0 à 100** par
+Lumière** : Pra Loup, Le Sauze / Super-Sauze et Val d'Allos – La Foux. Chaque journée reçoit un **score de 0 à 100** par
 station et par altitude, expliqué critère par critère.
 
 - **Appli en ligne** : https://skygame-design.github.io/ubaye-ski/
@@ -113,7 +113,6 @@ scripts/update-bra.mjs`.
 | ---------------------- | ----------- | ----------------------------- | ---- | ------------------------------------------------------- |
 | Pra Loup               | 1600 / 2500 | Ubaye                         | ✓    | [praloup.com](https://www.praloup.com/webcams/)         |
 | Le Sauze / Super-Sauze | 1400 / 2400 | Ubaye                         | ✓    | [sauze.com](https://www.sauze.com/webcams/)             |
-| Barcelonnette (vallée) | 1135        | –                             | –    | –                                                       |
 | Val d'Allos – La Foux  | 1800 / 2500 | Haut-Var / Haut-Verdon        | ✓    | [valdallos.com](https://www.valdallos.com/webcams.html) |
 
 - **Val d'Allos – La Foux** est reliée à Pra Loup par les pistes (Espace Lumière). Plan officiel
@@ -122,8 +121,10 @@ scripts/update-bra.mjs`.
   Ubaguets (tous orientés nord-est).
 - **Webcams** : bouton « 📷 Webcams » dans chaque carte, vers la page officielle de la station
   (ouverte dans le navigateur).
-- Couleurs des stations : bleu, jaune, turquoise, rouge (validées pour les daltoniens), chacune
-  avec son motif de trait et sa forme de point dans les graphiques.
+- Couleurs des stations : bleu, jaune, rouge (validées pour les daltoniens), chacune avec son
+  motif de trait et sa forme de point dans les graphiques. Le champ facultatif `colorIndex` de
+  `stations.json` fixe la couleur d'une station (0 bleu, 1 jaune, 2 turquoise, 3 rouge).
+- Barcelonnette (vallée, sans domaine skiable) a été retirée.
 
 ### Plans des pistes
 
@@ -172,6 +173,21 @@ recalculer : `node scripts/compute-sector-aspects.mjs` (l'appli, elle, n'appelle
 | Agneliers – Quartiers      | est (106°)     |                         |                |
 
 Code : `src/lib/wind.ts` (testé).
+
+### Bandeau « Maintenant »
+
+En haut de l'écran Aujourd'hui : pour chaque station, le temps qu'il fait (icône), la
+température de l'heure en cours en haut puis en bas du domaine, et les rafales
+(`src/lib/now.ts`, testé ; données heure par heure d'Open-Meteo).
+
+### Neige fraîche : pourquoi La Foux reçoit plus que Pra Loup ?
+
+Le modèle donne régulièrement plus de neige fraîche à La Foux (versant Verdon, plus exposé aux
+perturbations venant du sud et de l'est) qu'à Pra Loup (Ubaye) : +47 % sur 30 jours fin 2026.
+Les épaisseurs **mesurées** par Météo-France (bulletins 2025) montrent un écart plus modeste et
+variable (de -21 % à +23 %). Le modèle calcule les précipitations sur une grille ; l'altitude
+corrige la température, pas la quantité. Les cumuls sont donc à lire comme des tendances ; la
+neige au sol, elle, est recalée sur les mesures Météo-France pendant la saison des bulletins.
 
 ### Alertes poudreuse
 

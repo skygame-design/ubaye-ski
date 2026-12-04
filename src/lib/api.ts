@@ -39,7 +39,7 @@ export const HOURLY_VARIABLES = [
 ];
 
 /** Variables horaires en plus pour la vue « Jour » (prévisions seulement, pas l'historique). */
-const HOURLY_DETAIL_VARIABLES = ['temperature_2m', 'snowfall', 'wind_gusts_10m'];
+const HOURLY_DETAIL_VARIABLES = ['temperature_2m', 'snowfall', 'wind_gusts_10m', 'weather_code'];
 
 /** Heures de ski utilisées pour résumer les données horaires (9 h à 17 h inclus). */
 const SKI_HOURS = { first: 9, last: 17 };
@@ -226,6 +226,7 @@ function parseHours(location: RawLocation): HourForecast[] | undefined {
     snowfall: valueAt(hourly, 'snowfall', i),
     gust: valueAt(hourly, 'wind_gusts_10m', i),
     cloudCover: valueAt(hourly, 'cloud_cover', i),
+    weatherCode: valueAt(hourly, 'weather_code', i),
   }));
 }
 

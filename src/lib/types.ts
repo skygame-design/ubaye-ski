@@ -32,6 +32,11 @@ export interface Station {
   webcams?: string;
   /** Remarque affichée sous le nom (facultatif) : « Reliée à Pra Loup… ». */
   note?: string;
+  /**
+   * Couleur de la station (facultatif) : 0 bleu, 1 jaune, 2 turquoise, 3 rouge. Par défaut, sa
+   * position dans stations.json ; à fixer pour qu'une station garde sa couleur si la liste change.
+   */
+  colorIndex?: number;
   /** Massif du bulletin d'avalanche Météo-France (facultatif) : « ubaye ». */
   avalancheMassif?: string;
 }
@@ -89,6 +94,8 @@ export interface HourForecast {
   gust: number | null;
   /** Couverture nuageuse (%). */
   cloudCover: number | null;
+  /** Code météo WMO de l'heure (icône du bandeau « Maintenant »). */
+  weatherCode?: number | null;
 }
 
 export interface LevelForecast {

@@ -135,7 +135,7 @@ export function renderSettings(settings: Settings, stations: Station[]): string 
   const stationBoxes = stations
     .map(
       (station, index) => `
-      <label class="choice station-${index + 1}">
+      <label class="choice station-${(station.colorIndex ?? index) + 1}">
         <input type="checkbox" name="station" value="${station.id}"
                ${settings.hiddenStations.includes(station.id) ? '' : 'checked'} />
         <span class="swatch" aria-hidden="true"></span>${station.name}

@@ -20,6 +20,7 @@ import {
 } from './lib/settings';
 import type { BraSummary } from './lib/bra';
 import { loadBra } from './lib/braStore';
+import { currentConditions, currentHourKey } from './lib/now';
 import { correctSnowDepth, type Correction } from './lib/snowCorrection';
 import { buildSummaries, type StationSummary } from './lib/summary';
 import type { ForecastBundle } from './lib/types';
@@ -279,10 +280,16 @@ function renderView(): void {
     const powder = settings.alerts.enabled
       ? { alerts: currentAlerts(summaries), thresholdCm: settings.alerts.thresholdCm }
       : null;
-    content.innerHTML = renderToday(summaries, today, settings.units, powder, {
-      bulletins: state.bulletins,
-      corrections: correctedForecast()?.corrections ?? [],
-    });
+    const visibleStations = stations.filter((s) => !settings.hiddenStations.includes(s.id));
+    const now = currentConditions(state.result!.bundle!, visibleStations, currentHourKey());
+    content.innerHTML = renderToday(
+      summaries,
+      today,
+      settings.units,
+      powder,
+      { bulletins: state.bulletins, corrections: correctedForecast()?.corrections ?? [] },
+      now,
+    );
   }
 }
 

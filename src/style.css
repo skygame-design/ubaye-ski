@@ -916,3 +916,58 @@ details summary {
     align-items: center;
   }
 }
+
+/* ---------- Bandeau « Maintenant » (écran Aujourd'hui) ---------- */
+.now-strip {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.now-title {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Une colonne par station, côte à côte (passent à la ligne sur écran étroit). */
+.now-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+}
+
+.now-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.now-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.now-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.now-temp {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.now-temp small,
+.now-wind {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}

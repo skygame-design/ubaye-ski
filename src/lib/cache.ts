@@ -2,7 +2,7 @@
 import type { ForecastBundle, Station } from './types';
 
 // v3 : ajout du détail heure par heure (les anciennes données en cache sont ignorées).
-const CACHE_KEY = 'ubaye-ski:forecast:v4'; // v4 : neige fraîche par modèle
+const CACHE_KEY = 'ubaye-ski:forecast:v5'; // v5 : météo heure par heure (bandeau Maintenant)
 
 /** Ce qui est enregistré : les prévisions + la liste des points interrogés. */
 interface CacheEntry {
