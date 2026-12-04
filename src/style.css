@@ -293,7 +293,7 @@ main {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -366,6 +366,8 @@ details summary {
 
 /* ---------- Écran Semaine ---------- */
 .table-wrap {
+  /* « relative » : garde les textes cachés (lecteurs d'écran) dans la zone qui défile. */
+  position: relative;
   overflow-x: auto;
   border-radius: 12px;
   background: var(--surface);
@@ -937,7 +939,7 @@ details summary {
 /* Une colonne par station, côte à côte (passent à la ligne sur écran étroit). */
 .now-items {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 8px 16px;
 }
 
@@ -1020,4 +1022,21 @@ details summary {
   height: 100%;
   border: 0;
   object-fit: cover;
+}
+
+/* ---------- Téléphones ---------- */
+@media (max-width: 480px) {
+  main {
+    padding: 12px;
+  }
+
+  /* Onglets plus serrés pour que les 4 tiennent sur un petit écran. */
+  nav a {
+    padding: 12px 2px;
+    font-size: 0.85rem;
+  }
+
+  .card {
+    padding: 12px;
+  }
 }
