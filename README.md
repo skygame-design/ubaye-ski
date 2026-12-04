@@ -35,7 +35,8 @@ station et par altitude, expliqué critère par critère.
   bon/excellent. Échelle choisie pour rester lisible avec un daltonisme (écart de couleur ≥ 14
   entre niveaux voisins en vision protan, deutan et tritan simulée) ; le score est toujours
   écrit en chiffres.
-- **Actualiser** recharge les prévisions. Sinon, elles sont réutilisées pendant 30 minutes.
+- **Actualiser** (bouton rond, ou **tirer l'écran vers le bas** quand on est en haut de page)
+  recharge les prévisions. Sinon, elles sont réutilisées pendant 30 minutes.
 - Sans réseau, l'appli affiche les dernières prévisions enregistrées (« données enregistrées »).
 - Les réglages sont enregistrés sur l'appareil et s'appliquent à tous les écrans.
 - **À propos** (bas des Réglages) : version (« Version 1.0.N » dans l'APK, « Version web » sur le
@@ -202,6 +203,31 @@ Code : `src/lib/wind.ts` (testé).
 En haut de l'écran Aujourd'hui : pour chaque station, le temps qu'il fait (icône), la
 température de l'heure en cours en haut puis en bas du domaine, et les rafales
 (`src/lib/now.ts`, testé ; données heure par heure d'Open-Meteo).
+
+### Dans chaque carte de station (Aujourd'hui)
+
+- **Prochaines heures** : frise des 24 prochaines heures (temps, température en haut en gras et en
+  bas du domaine, neige, rafales), qui défile horizontalement (`src/lib/now.ts`).
+- **Isotherme 0 °C et limite pluie-neige** ≈ isotherme − 300 m, avec « pluie possible en bas du
+  domaine / sur tout le domaine » si des précipitations sont prévues (`src/lib/snowLine.ts`).
+- **Soleil sur les pistes** : lever et coucher du soleil, puis heures où chaque secteur est au
+  soleil selon l'orientation de ses pentes (calcul astronomique sans appel réseau, pente type de
+  25°, sans l'ombre des sommets voisins ; `src/lib/sun.ts`).
+- **Cumul de la saison** : neige fraîche tombée depuis le 1er novembre (jusqu'à hier), et la
+  saison précédente à la même date, calculés avec l'historique (`src/lib/season.ts`) ; rien
+  n'est affiché si plus de 10 % des jours manquent.
+- **🚡 Ouvertures et infos** (`#infos/<station>`) : pistes et remontées ouvertes, avec leurs
+  horaires, lues dans le bulletin public **Lumiplan** de la station
+  (`bulletinv3.lumiplan.pro/bulletin.php?station=praloup | sauze | val-d-allos`, sans clé ;
+  `src/lib/lifts.ts`). Dans l'APK, le bulletin est lu par une requête native (CapacitorHttp),
+  résumé dans la carte (« 8/14 remontées · 25/40 pistes ouvertes ») et gardé 10 min (copie
+  hors-ligne). Sur le site web, le navigateur interdit cette lecture (CORS) : le bulletin
+  officiel est affiché tel quel. Puis infos pratiques : office de tourisme, forfaits, état des
+  routes, urgences 112 (`info` dans `stations.json`).
+- **Partager** (carte Meilleure option) : résumé du jour et du lendemain envoyé par message
+  (feuille de partage Android dans l'APK, module `@capacitor/share` ; presse-papiers sinon).
+- **Station favorite et ordre** (Réglages) : ★ met une station en tête partout, ↑ ↓ changent
+  l'ordre (`stationOrder` dans les réglages).
 
 ### Neige fraîche : pourquoi La Foux reçoit plus que Pra Loup ?
 
